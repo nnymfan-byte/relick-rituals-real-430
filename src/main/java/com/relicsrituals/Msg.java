@@ -6,7 +6,6 @@ import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
 
 /** Small helpers to talk to players (chat, titles, action bar, sounds). */
 public final class Msg {
@@ -27,7 +26,7 @@ public final class Msg {
     }
 
     public static void sound(ServerPlayer p, SoundEvent s, float volume, float pitch) {
-        p.playNotifySound(s, SoundSource.MASTER, volume, pitch);
+        p.playSound(s, volume, pitch);
     }
 
     /** 154 -> "02:34" */
