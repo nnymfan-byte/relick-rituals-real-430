@@ -23,6 +23,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -55,7 +57,9 @@ public final class RelicCommand {
         root.then(Commands.literal("stats").executes(RelicCommand::stats));
 
         // ---------- admin commands ----------
-        var admin = Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
+        java.util.function.Predicate<CommandSourceStack> admin =
+                source -> source.permissions().hasPermission(
+                        new Permission.HasCommandLevel(PermissionLevel.byId(2)));
 
         root.then(Commands.literal("give").requires(admin)
                 .then(Commands.argument("player", EntityArgument.player())
