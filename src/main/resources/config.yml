@@ -1,7 +1,7 @@
 settings:
   cooldown-actionbar: true
   creative-multiple-relics: true
-  prevent-friendly-fire: false
+  prevent-friendly-fire: true
 
 structures:
   enabled: true
