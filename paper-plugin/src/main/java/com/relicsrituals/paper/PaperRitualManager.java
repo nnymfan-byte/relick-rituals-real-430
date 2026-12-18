@@ -180,7 +180,9 @@ public final class PaperRitualManager {
             plugin.getConfig().set(base+".owned",null);plugin.getConfig().set(base+".lost",owned);
             plugin.getConfig().set("relic-owners."+owned,null);plugin.saveConfig();
         }
-        Session s=active;if(s==null||s.phase!=Phase.HUNT)return;
+        Session s=active;if(s==null)return;
+        if(victim.getUniqueId().equals(s.initiator) && s.phase==Phase.PREPARATION){end(false,s.initiatorName+" est mort pendant la préparation.");return;}
+        if(s.phase!=Phase.HUNT)return;
         if(victim.getUniqueId().equals(s.initiator)) {
             if(killer!=null&&s.hunters.contains(killer.getUniqueId())) {
                 killer.sendTitle(ChatColor.GREEN+"TRIAL COMPLETE","Tu as vaincu l'initiateur.",10,60,20);
