@@ -13,6 +13,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.BookMeta;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.NamespacedKey;
@@ -129,7 +130,14 @@ public final class WorldFeatures implements Listener {
         Block chestBlock=w.getBlockAt(x+1,y,z+1);chestBlock.setType(Material.CHEST);
         if(chestBlock.getState() instanceof Chest chest) {
             chest.getBlockInventory().addItem(new ItemStack(ritualMaterial(type),4+random.nextInt(3)));
-            chest.getBlockInventory().addItem(new ItemStack(Material.BOOK,1));
+            ItemStack clue=new ItemStack(Material.WRITTEN_BOOK);
+            if(clue.getItemMeta() instanceof BookMeta book) {
+                book.setTitle(type.displayName()+" Chronicle");
+                book.setAuthor("The First Keepers");
+                book.addPage("The "+type.displayName()+" shrine remembers an old ritual.\n\nThe first rune is "+sequenceName(sequenceFor(type)[0])+". The other two follow in the ancient cycle. Touch each rune in order before the Trial expires.");
+                clue.setItemMeta(book);
+            }
+            chest.getBlockInventory().addItem(clue);
             chest.getBlockInventory().addItem(new ItemStack(Material.GOLD_INGOT,1+random.nextInt(3)));
             chest.update();
         }
@@ -241,7 +249,7 @@ public final class WorldFeatures implements Listener {
         TrialRun run=new TrialRun(s,sequenceFor(s.type));
         trials.put(p.getUniqueId(),run);
         p.sendTitle("§6RITUAL AWAKENED","§7Touch the three runes in the shown order",10,50,10);
-        p.sendMessage("§eSequence: §f"+run.sequenceText());
+        p.sendMessage("§eThe first rune is §f"+sequenceName(run.sequence[0])+"§e. Follow the ancient cycle!");
         p.playSound(p.getLocation(),Sound.BLOCK_BEACON_ACTIVATE,1,1);
         run.timeout=plugin.getServer().getScheduler().runTaskLater(plugin,()->{
             if(trials.remove(p.getUniqueId())!=null) p.sendMessage("§cThe Trial timed out. The offering was consumed.");
