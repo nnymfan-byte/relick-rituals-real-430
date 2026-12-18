@@ -30,6 +30,7 @@ public final class RelicsRitualsPlugin extends JavaPlugin implements Listener, C
         relicKey = new NamespacedKey(this, "relic_type");
         Objects.requireNonNull(getCommand("relic")).setExecutor(this);
         Objects.requireNonNull(getCommand("relic")).setTabCompleter(this);
+        Objects.requireNonNull(getCommand("relicfx")).setExecutor(this);
         getServer().getPluginManager().registerEvents(this, this);
         loadAltars();
         getLogger().info("Relics & Rituals Paper enabled: 11 relics / 22 abilities.");
@@ -56,6 +57,22 @@ public final class RelicsRitualsPlugin extends JavaPlugin implements Listener, C
     }
 
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] a) {
+        // Client keybind bridge: R sends /relicfx r, Z sends /relicfx z.
+        if (command.getName().equalsIgnoreCase("relicfx")) {
+            if (!(sender instanceof Player p)) { sender.sendMessage("Player only."); return true; }
+            if (a.length != 1) { p.sendMessage(ChatColor.RED + "Usage: /relicfx <r|z>"); return true; }
+            String key = a[0].toLowerCase(Locale.ROOT);
+            int slot = switch (key) {
+                case "r", "primary", "1" -> 0;
+                case "z", "secondary", "2" -> 1;
+                default -> -1;
+            };
+            if (slot < 0) { p.sendMessage(ChatColor.RED + "Use /relicfx r (primary) or /relicfx z (secondary)."); return true; }
+            RelicType held = relic(p.getInventory().getItemInOffHand());
+            if (held == null) { p.sendActionBar(ChatColor.RED + "Hold a Relic in your offhand."); return true; }
+            if (!p.isDead()) useAbility(p, held, slot);
+            return true;
+        }
         if (a.length == 0 || a[0].equalsIgnoreCase("help")) {
             sender.sendMessage(ChatColor.LIGHT_PURPLE + "Relics & Rituals commands:");
             sender.sendMessage("/relic ping | info | give <player> <relic> | test <player> <relic>");
