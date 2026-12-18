@@ -19,13 +19,16 @@ public final class AbilityManager {
 
     public void activate(Player p,RelicType relic,boolean secondary){
         String id=id(relic,secondary);
-        if(cooldowns.active(p.getUniqueId(),id)){
+        boolean creativeTest = p.getGameMode()==GameMode.CREATIVE;
+        boolean showActionbar = plugin.getConfig().getBoolean("settings.cooldown-actionbar",true);
+        if(!creativeTest && cooldowns.active(p.getUniqueId(),id)){
             long seconds=(cooldowns.remaining(p.getUniqueId(),id)+999)/1000;
-            p.sendActionBar("§c"+name(relic,secondary)+" ready in "+seconds+"s");return;
+            if(showActionbar)p.sendActionBar("§c"+name(relic,secondary)+" ready in "+seconds+"s");
+            return;
         }
         if(!perform(p,relic,secondary))return;
-        cooldowns.start(p.getUniqueId(),id,Math.max(1,plugin.getConfig().getInt("abilities."+id+".cooldown",10)));
-        p.sendActionBar("§a"+name(relic,secondary)+" §7used!");
+        if(!creativeTest)cooldowns.start(p.getUniqueId(),id,Math.max(1,plugin.getConfig().getInt("abilities."+id+".cooldown",10)));
+        if(showActionbar)p.sendActionBar("§a"+name(relic,secondary)+" §7used!");
     }
     private String id(RelicType r,boolean s){return switch(r){
         case INFERNO_CORE->s?"infernal-dash":"flame-burst";case TIDAL_HEART->s?"ocean-protection":"tidal-wave";
