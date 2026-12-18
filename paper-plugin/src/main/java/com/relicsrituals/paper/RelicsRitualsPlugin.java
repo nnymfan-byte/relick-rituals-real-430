@@ -45,6 +45,7 @@ public final class RelicsRitualsPlugin extends JavaPlugin implements Listener, C
     private ItemStack createRelic(RelicType type) {
         ItemStack item = new ItemStack(type.icon);
         ItemMeta meta = item.getItemMeta();
+        meta.setItemModel(new NamespacedKey(this, type.key()));
         meta.setDisplayName(ChatColor.LIGHT_PURPLE + "" + ChatColor.BOLD + type.display);
         meta.setLore(List.of(ChatColor.GRAY + "Relics & Rituals", ChatColor.YELLOW + "Hold in your offhand",
                 ChatColor.GRAY + "Left click: primary ability", ChatColor.GRAY + "Sneak + left/right click: secondary"));
