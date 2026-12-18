@@ -348,6 +348,27 @@ public final class WorldFeatures implements Listener {
         else progress(p,shrine,b);
     }
 
+    public void locate(Player player, RelicType filter) {
+        Shrine nearest=null;
+        double best=Double.MAX_VALUE;
+        for(Shrine shrine:shrines.values()) {
+            if(!shrine.location.getWorld().equals(player.getWorld())) continue;
+            if(filter!=null&&shrine.type!=filter) continue;
+            double distance=player.getLocation().distanceSquared(shrine.location);
+            if(distance<best){best=distance;nearest=shrine;}
+        }
+        if(nearest==null) {
+            player.sendMessage(filter==null
+                ? "§cNo ritual shrine has been discovered in this world yet."
+                : "§cNo "+filter.displayName()+" shrine has been discovered in this world yet.");
+            return;
+        }
+        Location at=nearest.location;
+        player.sendMessage("§6✦ Nearest ritual shrine: "+nearest.type.color()+nearest.type.displayName());
+        player.sendMessage("§eCoordinates: §f"+at.getBlockX()+", "+at.getBlockY()+", "+at.getBlockZ());
+        player.sendMessage("§7Distance: §f"+Math.round(Math.sqrt(best))+" blocks §8| §7World: §f"+at.getWorld().getName());
+    }
+
     private Shrine findShrine(Location loc) {
         for(Shrine s:shrines.values()) if(s.location.getWorld().equals(loc.getWorld()) && s.location.distanceSquared(loc)<=30) return s;
         return null;
