@@ -45,7 +45,7 @@ relics.json, abilities.json, cooldowns.json, rituals.json, trials.json, discord.
 `/relic reload` re-reads them.
 
 ## Notes / known limits
-- Default keys are R and G (F is Minecraft's swap-hands key). Change in Options > Controls or /settings.
+- Default keys are R (primary) and Z (secondary). Change in Options > Controls or /settings.
 - Vanish uses the invisibility effect: worn armor stays visible.
 - Root Trap / Time Stop use extreme Slowness: targets cannot walk but can still hop in place.
 - Ice walls / clones are cleaned on server stop; if the server crashes they are cleaned up on next load (clones) or remain (ice).
