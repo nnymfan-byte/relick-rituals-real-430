@@ -96,7 +96,7 @@ public final class RelicManager {
     public boolean recover(Player player){
         RelicType registered=owned(player);
         if(registered!=null){
-            for(ItemStack carried:player.getInventory().getContents())if(items.getType(carried)==registered)return false;
+            for(ItemStack carried:player.getInventory().getContents())if(items.isRelic(carried))return false;
         }
         boolean restored=RecoveryMailbox.claim(plugin,player,registered,items);
         if(restored)owned(player);
