@@ -433,6 +433,11 @@ public final class WorldFeatures implements Listener {
     }
 
     private void complete(Player p,TrialRun run) {
+        if(p.getInventory().firstEmpty()<0) {
+            p.sendMessage("§eYour Trial is complete, but your inventory is full. Make one free slot and repeat the final step to claim the relic.");
+            if(run.mode!=TrialMode.PARKOUR)run.progress=Math.max(0,run.sequence.length-1);
+            return;
+        }
         trials.remove(p.getUniqueId());
         if(run.timeout!=null)run.timeout.cancel();
         if(!relics.give(p,run.shrine.type))return;
