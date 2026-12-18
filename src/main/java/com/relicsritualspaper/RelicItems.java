@@ -1,6 +1,8 @@
 package com.relicsritualspaper;
 
 import org.bukkit.NamespacedKey;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -18,16 +20,32 @@ public final class RelicItems {
         ItemMeta meta=item.getItemMeta();
         if(meta==null) return item;
         meta.setDisplayName(type.color()+"✦ "+type.displayName());
-        meta.setLore(List.of("§7An ancient elemental relic.","§8",
-            "§ePrimary: §f"+type.primaryAbility(),
-            "§eSneak + Right-click: §f"+type.secondaryAbility(),
-            "§8","§7Survival and Adventure players may","§7carry only one relic."));
+        meta.setLore(List.of("§8Ancient elemental artifact","§7"+description(type),"§8",
+            "§6◆ Primary: §f"+type.primaryAbility(),
+            "§b◆ Sneak + Right-click: §f"+type.secondaryAbility(),
+            "§8","§7One relic per Survival/Adventure player."));
+        meta.addEnchant(Enchantment.UNBREAKING,1,true);
+        meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
         meta.setCustomModelData(1000+type.ordinal());
         meta.getPersistentDataContainer().set(relicKey,PersistentDataType.STRING,type.id());
         if(owner!=null) meta.getPersistentDataContainer().set(ownerKey,PersistentDataType.STRING,owner.toString());
         item.setItemMeta(meta);
         return item;
     }
+
+    private String description(RelicType type) {
+        return switch(type) {
+            case INFERNO_CORE -> "A heart of living flame, warm to the touch.";
+            case TIDAL_HEART -> "A deep-sea treasure carrying an endless tide.";
+            case STORM_SIGIL -> "A charged sigil that hums before a storm.";
+            case EARTHEN_HEART -> "An ancient stone core rooted in the world.";
+            case FROST_CROWN -> "A frozen crown that never melts.";
+            case SHADOW_ESSENCE -> "A fragment of the void between worlds.";
+            case CELESTIAL_LIGHT -> "A radiant star sealed in a relic.";
+            case NATURES_SOUL -> "A seed of life from the oldest forest.";
+        };
+    }
+
     public RelicType getType(ItemStack item) {
         if(item==null||!item.hasItemMeta()) return null;
         String id=item.getItemMeta().getPersistentDataContainer().get(relicKey,PersistentDataType.STRING);
