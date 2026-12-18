@@ -325,7 +325,7 @@ public final class WorldFeatures implements Listener {
         TrialMode mode=switch(s.type.ordinal()%4){case 1->TrialMode.PARKOUR;case 2->TrialMode.ECHO;case 3->TrialMode.MEMORY;default->TrialMode.RUNES;};
         int[] sequence=switch(mode){case PARKOUR->new int[0];case ECHO->reverse(sequenceFor(s.type));case MEMORY->memorySequenceFor(s.type);default->sequenceFor(s.type);};
         Location target=mode==TrialMode.PARKOUR?s.location.clone().add(-3,3,-3):null;
-        TrialRun run=new TrialRun(s,mode,sequence,target);
+        TrialRun run=new TrialRun(s,mode,sequence,target,ingredient,needed);
         trials.put(p.getUniqueId(),run);
         if(mode==TrialMode.PARKOUR){
             p.sendTitle("§6ASCENT TRIAL","§7Reach the golden summit",10,50,10);
@@ -384,12 +384,17 @@ public final class WorldFeatures implements Listener {
         TrialRun run=trials.get(e.getPlayer().getUniqueId());
         if(run==null||run.mode!=TrialMode.PARKOUR||run.target==null)return;
         Block standing=e.getTo().getBlock().getRelative(BlockFace.DOWN);
-        if(e.getPlayer().getGameMode()!=GameMode.CREATIVE&&e.getPlayer().isOnGround()&&e.getFrom().distanceSquared(run.target.clone().add(0,1,0))<16&&standing.getType()==Material.GOLD_BLOCK&&standing.getLocation().equals(run.target.getBlock().getLocation()))complete(e.getPlayer(),run);
+        if(e.getPlayer().isOnGround()&&e.getFrom().distanceSquared(run.target.clone().add(0,1,0))<16&&standing.getType()==Material.GOLD_BLOCK&&standing.getLocation().equals(run.target.getBlock().getLocation()))complete(e.getPlayer(),run);
     }
 
     @EventHandler public void onQuit(PlayerQuitEvent e) {
         TrialRun run=trials.remove(e.getPlayer().getUniqueId());
-        if(run!=null&&run.timeout!=null)run.timeout.cancel();
+        if(run!=null) {
+            if(run.timeout!=null)run.timeout.cancel();
+            Map<Integer,ItemStack> overflow=e.getPlayer().getInventory().addItem(new ItemStack(run.offering,run.amount));
+            overflow.values().forEach(item->e.getPlayer().getWorld().dropItemNaturally(e.getPlayer().getLocation(),item));
+            e.getPlayer().sendMessage("§eYour Trial was cancelled when you disconnected. Your offering was returned.");
+        }
     }
 
     private void complete(Player p,TrialRun run) {
@@ -450,7 +455,7 @@ public final class WorldFeatures implements Listener {
     }
     private enum TrialMode { RUNES, PARKOUR, ECHO, MEMORY }
     private static final class TrialRun {
-        final Shrine shrine;final TrialMode mode;final int[] sequence;final Location target;int progress=0;BukkitTask timeout;
-        TrialRun(Shrine shrine,TrialMode mode,int[] sequence,Location target){this.shrine=shrine;this.mode=mode;this.sequence=sequence;this.target=target;}
+        final Shrine shrine;final TrialMode mode;final int[] sequence;final Location target;final Material offering;final int amount;int progress=0;BukkitTask timeout;
+        TrialRun(Shrine shrine,TrialMode mode,int[] sequence,Location target,Material offering,int amount){this.shrine=shrine;this.mode=mode;this.sequence=sequence;this.target=target;this.offering=offering;this.amount=amount;}
     }
 }
