@@ -125,6 +125,7 @@ public final class WorldFeatures implements Listener {
             w.getBlockAt(x+corner[0],y+3,z+corner[1]).setType(p[2]);
         }
         decorateShrine(w,x,y,z,type,p,random);
+        buildHiddenChamber(w,x,y,z,type,p,random);
         if(type.ordinal()%4==1) {
             w.getBlockAt(x-1,y+1,z-1).setType(p[1]);
             w.getBlockAt(x-2,y+2,z-2).setType(p[1]);
@@ -218,6 +219,40 @@ public final class WorldFeatures implements Listener {
         } else if(type==RelicType.EARTHEN_HEART) {
             for(int[] pos:new int[][]{{-4,-2},{-4,2},{4,-2},{4,2}})
                 w.getBlockAt(x+pos[0],y+1,z+pos[1]).setType(Material.MOSS_BLOCK);
+        }
+    }
+
+    private void buildHiddenChamber(World w,int x,int y,int z,RelicType type,Material[] p,Random random) {
+        // A small buried bonus chamber is connected to the surface by a concealed trapdoor.
+        int shaftX=x+2,shaftZ=z+2;
+        for(int dx=-3;dx<=3;dx++) for(int dz=-3;dz<=3;dz++) {
+            w.getBlockAt(x+dx,y-9,z+dz).setType(p[1]);
+            for(int dy=-8;dy<=-4;dy++) {
+                boolean wall=Math.abs(dx)==3||Math.abs(dz)==3;
+                w.getBlockAt(x+dx,y+dy,z+dz).setType(wall?p[0]:Material.AIR);
+            }
+            if(!(dx==2&&dz==2))w.getBlockAt(x+dx,y-3,z+dz).setType(p[0]);
+            else w.getBlockAt(x+dx,y-3,z+dz).setType(Material.AIR);
+        }
+        for(int yy=y-1;yy>=y-8;yy--)w.getBlockAt(shaftX,yy,shaftZ).setType(Material.SCAFFOLDING);
+        w.getBlockAt(shaftX,y,shaftZ).setType(Material.SPRUCE_TRAPDOOR);
+        Block reward=w.getBlockAt(x-2,y-8,z+2);
+        reward.setType(Material.CHEST);
+        if(reward.getState() instanceof Chest chest) {
+            chest.getBlockInventory().addItem(new ItemStack(ritualMaterial(type),1+random.nextInt(3)));
+            chest.getBlockInventory().addItem(new ItemStack(Material.GOLD_INGOT,2+random.nextInt(4)));
+            Material bonus=switch(type) {
+                case INFERNO_CORE -> Material.FIRE_CHARGE;
+                case TIDAL_HEART -> Material.HEART_OF_THE_SEA;
+                case STORM_SIGIL -> Material.COPPER_INGOT;
+                case EARTHEN_HEART -> Material.EMERALD;
+                case FROST_CROWN -> Material.PACKED_ICE;
+                case SHADOW_ESSENCE -> Material.ENDER_PEARL;
+                case CELESTIAL_LIGHT -> Material.GLOWSTONE;
+                case NATURES_SOUL -> Material.GOLDEN_CARROT;
+            };
+            chest.getBlockInventory().addItem(new ItemStack(bonus,1+random.nextInt(2)));
+            chest.update();
         }
     }
 
@@ -428,22 +463,15 @@ public final class WorldFeatures implements Listener {
             int dx=Math.abs(loc.getBlockX()-shrine.location.getBlockX());
             int dz=Math.abs(loc.getBlockZ()-shrine.location.getBlockZ());
             int dy=loc.getBlockY()-shrine.location.getBlockY();
-            if(dx<=4&&dz<=4&&dy>=0&&dy<=7)return true;
+            if(dx<=4&&dz<=4&&dy>=-9&&dy<=7)return true;
         }
         return false;
     }
 
     @EventHandler public void onBreak(BlockBreakEvent e) {
-        Location block=e.getBlock().getLocation();
-        Shrine s=findShrine(block);
-        if(s==null) return;
-        int dx=Math.abs(block.getBlockX()-s.location.getBlockX());
-        int dz=Math.abs(block.getBlockZ()-s.location.getBlockZ());
-        int dy=block.getBlockY()-s.location.getBlockY();
-        if(dx<=4&&dz<=4&&dy>=0&&dy<=7) {
-            e.setCancelled(true);
-            e.getPlayer().sendMessage("§cThe ancient shrine is protected from mining.");
-        }
+        if(!isProtectedShrineBlock(e.getBlock()))return;
+        e.setCancelled(true);
+        e.getPlayer().sendMessage("§cThe ancient shrine and its buried chamber are protected from mining.");
     }
     private int count(Player p,Material m){int n=0;for(ItemStack i:p.getInventory().getContents())if(i!=null&&i.getType()==m)n+=i.getAmount();return n;}
     private void remove(Player p,Material m,int amount){for(ItemStack i:p.getInventory().getContents()){if(i==null||i.getType()!=m)continue;int take=Math.min(amount,i.getAmount());i.setAmount(i.getAmount()-take);amount-=take;if(amount<=0)break;}}
