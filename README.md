@@ -17,7 +17,7 @@ Run `./gradlew clean build` (Windows: `gradlew.bat clean build`). The shaded plu
 - Each relic has two server-side abilities, cooldowns, custom display names, descriptions and a vanilla enchanted glint.
 - Relic shrines can generate in newly generated chunks. Biome preferences, material palettes and decorative features vary by relic.
 - Shrine chests contain ritual offerings, a written clue and treasure. Right-click the lodestone altar with the required offering count to begin the Trial.
-- Three Trial styles are implemented: rune sequence, reverse-rune Echo, and a short parkour ascent to a golden summit. The style is selected by relic.
+- Four Trial styles are implemented: rune sequence, reverse-rune Echo, a four-symbol memory puzzle, and a short parkour ascent to a golden summit. The style is selected by relic.
 - No custom bosses, boss bars or boss fights are included.
 - Survival and Adventure players are limited to one registered relic. Creative mode is exempt.
 - Ownership is stored in SQLite (`relics.db`); existing `players.yml` ownership is migrated once.
@@ -29,9 +29,9 @@ Run `./gradlew clean build` (Windows: `gradlew.bat clean build`). The shaded plu
 - `/relics help`
 - `/relics list`
 - `/relics info`
-- `/relics recover` — claim a secured relic after an admin clears the current ownership.
+- `/relics recover` — restore your registered relic after death, or claim a quarantined relic after an admin clears the current ownership.
 - `/relics give <player> <relic_id>` — admin
-- `/relics remove <player>` — admin, clears ownership and relic items in the player's inventory
+- `/relics remove <player>` — admin, clears ownership and relic items in the player's inventory and Ender Chest
 - `/relics reload` — admin
 
 Relic IDs: `inferno_core`, `tidal_heart`, `storm_sigil`, `earthen_heart`, `frost_crown`, `shadow_essence`, `celestial_light`, `natures_soul`.
