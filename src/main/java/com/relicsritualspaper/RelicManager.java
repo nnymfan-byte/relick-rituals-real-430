@@ -67,6 +67,13 @@ public final class RelicManager {
                 }
             }
         }
+        for(ItemStack item:player.getEnderChest().getContents()){
+            RelicType found=items.getType(item);
+            UUID itemOwner=items.getOwner(item);
+            if(found!=null&&(itemOwner==null||itemOwner.equals(uuid))){
+                owners.put(uuid,found);database.setRelic(uuid,found.id());return found;
+            }
+        }
         return null;
     }
 
@@ -91,6 +98,13 @@ public final class RelicManager {
                 player.sendMessage("§cAn extra relic was secured in your recovery mailbox. Contact an admin to restore it after your current relic is removed.");
             }else kept=true;
         }
+        for(int slot=0;slot<player.getEnderChest().getSize();slot++){
+            ItemStack item=player.getEnderChest().getItem(slot);
+            if(!items.isRelic(item))continue;
+            player.getEnderChest().setItem(slot,null);
+            RecoveryMailbox.store(plugin,uuid,item);
+            player.sendMessage("§cA relic found in your Ender Chest was secured in your recovery mailbox.");
+        }
     }
 
     public boolean recover(Player player){
@@ -108,6 +122,9 @@ public final class RelicManager {
         owners.remove(uuid);database.removeRelic(uuid);
         for(int slot=0;slot<player.getInventory().getSize();slot++){
             if(items.isRelic(player.getInventory().getItem(slot)))player.getInventory().setItem(slot,null);
+        }
+        for(int slot=0;slot<player.getEnderChest().getSize();slot++){
+            if(items.isRelic(player.getEnderChest().getItem(slot)))player.getEnderChest().setItem(slot,null);
         }
         player.sendMessage("§eYour registered relic has been removed.");
         return true;
