@@ -90,7 +90,7 @@ public final class AbilityManager {
         for(Entity e:p.getNearbyEntities(5,5,5))if(e instanceof LivingEntity t&&canAffect(p,t))t.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,50,1));
     }
     private boolean freeze(Player p){
-        for(Entity e:p.getNearbyEntities(12,8,12))if(e instanceof LivingEntity t&&t!=p&&p.hasLineOfSight(t)){
+        for(Entity e:p.getNearbyEntities(12,8,12))if(e instanceof LivingEntity t&&canAffect(p,t)&&p.hasLineOfSight(t)){
             int duration=plugin.getConfig().getInt("abilities.frozen-prison.duration-seconds",2);
             t.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,duration*20,4));
             t.getWorld().spawnParticle(Particle.SNOWFLAKE,t.getLocation().add(0,1,0),40,.6,1,.6,.05);return true;
