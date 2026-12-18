@@ -29,7 +29,8 @@ public final class RecoveryMailbox {
             ItemStack item=ItemStack.deserializeBytes(Base64.getDecoder().decode(entries.get(0)));
             if(item==null||player.getInventory().firstEmpty()<0)return false;
             RelicType recovered=items.getType(item);
-            if(recovered==null||(registered!=null&&registered!=recovered))return false;
+            java.util.UUID bound=items.getOwner(item);
+            if(recovered==null||(registered!=null&&registered!=recovered)||(bound!=null&&!bound.equals(player.getUniqueId())))return false;
             player.getInventory().addItem(item);
             entries.remove(0);
             data.set(player.getUniqueId().toString(),entries.isEmpty()?null:entries);
