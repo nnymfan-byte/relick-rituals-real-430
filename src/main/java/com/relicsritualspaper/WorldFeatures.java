@@ -75,6 +75,7 @@ public final class WorldFeatures implements Listener {
     @EventHandler public void onChunk(ChunkLoadEvent event) {
         if(!event.isNewChunk() || !plugin.getConfig().getBoolean("structures.enabled",true)) return;
         Chunk c=event.getChunk();
+        if(c.getWorld().getEnvironment()==World.Environment.THE_END)return;
         long seed=c.getWorld().getSeed() ^ ((long)c.getX()*341873128712L) ^ ((long)c.getZ()*132897987541L);
         Random random=new Random(seed);
         if(random.nextInt(Math.max(1,plugin.getConfig().getInt("structures.one-in-chunks",360)))!=0) return;
