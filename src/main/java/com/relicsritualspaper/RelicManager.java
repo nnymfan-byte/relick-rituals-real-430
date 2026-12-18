@@ -96,7 +96,16 @@ public final class RelicManager {
                 player.getInventory().setItem(slot,null);
                 RecoveryMailbox.store(plugin,uuid,item);
                 player.sendMessage("§cAn extra relic was secured in your recovery mailbox. Contact an admin to restore it after your current relic is removed.");
-            }else kept=true;
+            }else {
+                kept=true;
+                if(item.getAmount()>1) {
+                    ItemStack extras=item.clone();
+                    extras.setAmount(item.getAmount()-1);
+                    item.setAmount(1);
+                    RecoveryMailbox.store(plugin,uuid,extras);
+                    player.sendMessage("§cExtra copies inside a relic stack were secured in your recovery mailbox.");
+                }
+            }
         }
         for(int slot=0;slot<player.getEnderChest().getSize();slot++){
             ItemStack item=player.getEnderChest().getItem(slot);
