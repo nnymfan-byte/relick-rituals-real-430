@@ -1,5 +1,6 @@
 plugins {
     id 'java'
+    id 'com.gradleup.shadow' version '8.3.6'
 }
 
 group = 'com.relicsrituals'
@@ -12,6 +13,7 @@ repositories {
 
 dependencies {
     compileOnly 'io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT'
+    implementation 'org.xerial:sqlite-jdbc:3.47.2.0'
 }
 
 sourceSets {
@@ -28,9 +30,13 @@ java {
     withSourcesJar()
 }
 
+tasks.build { dependsOn tasks.shadowJar }
+
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
 processResources {
     filteringCharset = 'UTF-8'
     filesMatching('plugin.yml') { expand(version: project.version) }
 }
+shadowJar { archiveClassifier.set('') }
+
