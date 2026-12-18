@@ -45,18 +45,19 @@ public final class RelicDatabase implements AutoCloseable {
     }
 
     public synchronized long getCooldownExpiry(UUID uuid,String abilityId) {
+        long expiry;
         try(PreparedStatement ps=connection.prepareStatement("SELECT expires_at FROM ability_cooldowns WHERE uuid=? AND ability_id=?")) {
             ps.setString(1,uuid.toString());ps.setString(2,abilityId);
             try(ResultSet rs=ps.executeQuery()) {
                 if(!rs.next())return 0L;
-                long expiry=rs.getLong(1);
-                if(expiry<=System.currentTimeMillis()) {
-                    clearCooldown(uuid,abilityId);
-                    return 0L;
-                }
-                return expiry;
+                expiry=rs.getLong(1);
             }
         } catch(SQLException ex){plugin.getLogger().log(Level.SEVERE,"SQLite cooldown lookup failed",ex);return 0L;}
+        if(expiry<=System.currentTimeMillis()) {
+            clearCooldown(uuid,abilityId);
+            return 0L;
+        }
+        return expiry;
     }
 
     public synchronized void setCooldownExpiry(UUID uuid,String abilityId,long expiresAt) {
