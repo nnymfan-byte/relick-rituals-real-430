@@ -22,7 +22,7 @@ Run `./gradlew clean build` (Windows: `gradlew.bat clean build`). The shaded plu
 - Survival and Adventure players are limited to one registered relic. Creative mode is exempt.
 - Ownership is stored in SQLite (`relics.db`); existing `players.yml` ownership is migrated once.
 - Extra or foreign relics detected in player or ender-chest inventories are secured in `recovery.yml`, rather than silently deleted. Bound relics are also secured there on death. `/relics recover` restores the player's own registered relic after death, or a quarantined relic once an admin clears current ownership.
-- Bound relics cannot be dropped normally and common container transfer/theft paths are blocked.
+- Relic items are unstackable. Bound relics cannot be dropped normally; duplicate stacks are split into individual recovery entries, and common container transfer/theft paths are blocked.
 
 ## Commands
 
