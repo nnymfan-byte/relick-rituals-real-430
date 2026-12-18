@@ -9,6 +9,10 @@ commands:
     description: Main Relics & Rituals command.
     usage: /relics <help|list|info|give|remove|recover|reload>
     aliases: [relic]
+  settings:
+    description: Opens the Relics & Rituals settings menu.
+    usage: /settings
+    permission: relics.admin
 permissions:
   relics.use:
     description: Allows use of relic abilities.
