@@ -118,19 +118,14 @@ public final class WorldFeatures implements Listener {
     private void buildShrine(Location o,RelicType type,Random random) {
         World w=o.getWorld(); int x=o.getBlockX(),y=o.getBlockY(),z=o.getBlockZ();
         Material[] p=PALETTES[type.ordinal()];
-        // A compact ruined sanctuary: cracked perimeter, four pillars, altar and three runes.
-        for(int dx=-4;dx<=4;dx++) for(int dz=-4;dz<=4;dz++) {
-            if(Math.abs(dx)==4||Math.abs(dz)==4) {
-                if(random.nextDouble()<.72) w.getBlockAt(x+dx,y,z+dz).setType(p[0]);
-                if(random.nextDouble()<.35) w.getBlockAt(x+dx,y+1,z+dz).setType(p[1]);
-            } else if(Math.abs(dx)<=2&&Math.abs(dz)<=2) w.getBlockAt(x+dx,y,z+dz).setType(p[1]);
-        }
+        // Each relic family has a different footprint, not just a recoloured copy.
+        buildFootprint(w,x,y,z,type,p,random);
         for(int[] corner:new int[][]{{-3,-3},{-3,3},{3,-3},{3,3}}) {
             for(int h=0;h<3;h++) w.getBlockAt(x+corner[0],y+h,z+corner[1]).setType(p[h%2]);
             w.getBlockAt(x+corner[0],y+3,z+corner[1]).setType(p[2]);
         }
         decorateShrine(w,x,y,z,type,p,random);
-        if(type.ordinal()%3==1) {
+        if(type.ordinal()%4==1) {
             w.getBlockAt(x-1,y+1,z-1).setType(p[1]);
             w.getBlockAt(x-2,y+2,z-2).setType(p[1]);
             w.getBlockAt(x-3,y+3,z-3).setType(Material.GOLD_BLOCK);
@@ -139,6 +134,7 @@ public final class WorldFeatures implements Listener {
         w.getBlockAt(x-2,y,z).setType(RUNES[0]);
         w.getBlockAt(x+2,y,z).setType(RUNES[1]);
         w.getBlockAt(x,y,z+2).setType(RUNES[2]);
+        w.getBlockAt(x,y,z-2).setType(RUNES[0]);
         w.getBlockAt(x,y+1,z).setType(p[2]);
         Block chestBlock=w.getBlockAt(x+1,y,z+1);chestBlock.setType(Material.CHEST);
         if(chestBlock.getState() instanceof Chest chest) {
@@ -147,11 +143,12 @@ public final class WorldFeatures implements Listener {
             if(clue.getItemMeta() instanceof BookMeta book) {
                 book.setTitle(type.displayName()+" Chronicle");
                 book.setAuthor("The First Keepers");
-                String clueText=type.ordinal()%3==1
-                    ? "The shrine's highest golden stone marks the end of the ascent. Reach it without leaving the sanctuary."
-                    : type.ordinal()%3==2
-                        ? "The three runes speak in reverse. Read backwards: LIGHT, then VOID, then AMETHYST."
-                        : "The first rune is "+sequenceName(sequenceFor(type)[0])+". The cycle is AMETHYST, VOID, LIGHT; continue from the marked first rune.";
+                String clueText=switch(type.ordinal()%4) {
+                    case 1 -> "The shrine's highest golden stone marks the end of the ascent. Reach it without leaving the sanctuary.";
+                    case 2 -> "The three runes speak in reverse. Touch them in this order: "+sequenceText(reverse(sequenceFor(type)))+".";
+                    case 3 -> "The memory has four beats. Repeat this pattern at the rune stones: "+sequenceText(memorySequenceFor(type))+".";
+                    default -> "The rune order is written in the old cycle: "+sequenceText(sequenceFor(type))+".";
+                };
                 book.addPage("The "+type.displayName()+" shrine remembers an old ritual.\n\n"+clueText+"\n\nComplete the Trial before the timer expires.");
                 clue.setItemMeta(book);
             }
@@ -162,6 +159,67 @@ public final class WorldFeatures implements Listener {
         w.spawnParticle(Particle.END_ROD,o.clone().add(0,1,0),18,.8,.6,.8,.02);
     }
 
+
+    private void buildFootprint(World w,int x,int y,int z,RelicType type,Material[] p,Random random) {
+        for(int dx=-4;dx<=4;dx++) for(int dz=-4;dz<=4;dz++) {
+            int ax=Math.abs(dx), az=Math.abs(dz);
+            boolean core=ax<=2&&az<=2;
+            boolean rim=switch(type) {
+                case INFERNO_CORE -> ax+az==6 || (ax==4&&az==0) || (az==4&&ax==0);
+                case TIDAL_HEART -> (ax==4&&az<=1)||(az==4&&ax<=1);
+                case STORM_SIGIL -> (ax==4&&az==4)||(ax==4&&az==0)||(az==4&&ax==0);
+                case EARTHEN_HEART -> dx*dx+dz*dz>=12&&dx*dx+dz*dz<=20;
+                case FROST_CROWN -> ax==4||az==4||ax==az;
+                case SHADOW_ESSENCE -> ax==4||az==4;
+                case CELESTIAL_LIGHT -> Math.max(ax,az)==4&&ax+az<=6;
+                case NATURES_SOUL -> (ax==4&&az<=2)||(az==4&&ax<=2)||(ax==3&&az==3&&random.nextBoolean());
+            };
+            if(core||rim) {
+                Material floor=rim&&random.nextDouble()<.28?p[0]:p[1];
+                w.getBlockAt(x+dx,y,z+dz).setType(floor);
+            }
+        }
+        if(type==RelicType.SHADOW_ESSENCE) {
+            // A roofed crypt with a single entrance on its north side.
+            for(int dx=-4;dx<=4;dx++) for(int dz=-4;dz<=4;dz++) {
+                if(Math.abs(dx)==4||Math.abs(dz)==4) {
+                    if(!(dz==-4&&Math.abs(dx)<=1)) for(int h=1;h<=3;h++)w.getBlockAt(x+dx,y+h,z+dz).setType(p[h%2]);
+                }
+                if(Math.abs(dx)<=4&&Math.abs(dz)<=4)w.getBlockAt(x+dx,y+4,z+dz).setType(p[0]);
+            }
+            for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)w.getBlockAt(x+dx,y+4,z+dz).setType(Material.AIR);
+        } else if(type==RelicType.TIDAL_HEART) {
+            // Four shallow channels make the sanctuary read as a tidal cross.
+            for(int i=-3;i<=3;i++) {
+                if(i!=0) {
+                    w.getBlockAt(x+i,y+1,z).setType(Material.WATER);
+                    w.getBlockAt(x,y+1,z+i).setType(Material.WATER);
+                }
+            }
+        } else if(type==RelicType.INFERNO_CORE) {
+            for(int dx=-2;dx<=2;dx++)for(int dz=-2;dz<=2;dz++)
+                if(Math.abs(dx)+Math.abs(dz)==3)w.getBlockAt(x+dx,y+1,z+dz).setType(Material.MAGMA_BLOCK);
+        } else if(type==RelicType.FROST_CROWN) {
+            for(int[] pos:new int[][]{{-4,0},{4,0},{0,-4},{0,4}})
+                for(int h=1;h<=3;h++)w.getBlockAt(x+pos[0],y+h,z+pos[1]).setType(h%2==0?Material.BLUE_ICE:Material.PACKED_ICE);
+        } else if(type==RelicType.CELESTIAL_LIGHT) {
+            for(int[] pos:new int[][]{{-4,-2},{-4,2},{4,-2},{4,2}})
+                for(int h=1;h<=3;h++)w.getBlockAt(x+pos[0],y+h,z+pos[1]).setType(h==3?Material.SEA_LANTERN:Material.QUARTZ_PILLAR);
+        } else if(type==RelicType.NATURES_SOUL) {
+            for(int[] pos:new int[][]{{-4,0},{4,0},{0,-4},{0,4}}) {
+                w.getBlockAt(x+pos[0],y+1,z+pos[1]).setType(Material.OAK_LOG);
+                w.getBlockAt(x+pos[0],y+2,z+pos[1]).setType(Material.OAK_LEAVES);
+            }
+        } else if(type==RelicType.STORM_SIGIL) {
+            for(int[] pos:new int[][]{{-4,0},{4,0},{0,-4},{0,4}}) {
+                w.getBlockAt(x+pos[0],y+1,z+pos[1]).setType(Material.CUT_COPPER);
+                w.getBlockAt(x+pos[0],y+2,z+pos[1]).setType(Material.LIGHTNING_ROD);
+            }
+        } else if(type==RelicType.EARTHEN_HEART) {
+            for(int[] pos:new int[][]{{-4,-2},{-4,2},{4,-2},{4,2}})
+                w.getBlockAt(x+pos[0],y+1,z+pos[1]).setType(Material.MOSS_BLOCK);
+        }
+    }
 
     private void decorateShrine(World w,int x,int y,int z,RelicType type,Material[] p,Random random) {
         switch(type) {
@@ -264,9 +322,8 @@ public final class WorldFeatures implements Listener {
         int needed=plugin.getConfig().getInt("rituals.ingredient-count",4);
         if(count(p,ingredient)<needed) {p.sendMessage("§cThe altar requires "+needed+" "+ingredient.name().toLowerCase().replace('_',' ')+". Search the shrine chest and nearby world for offerings.");return;}
         remove(p,ingredient,needed);
-        TrialMode mode=s.type.ordinal()%3==1?TrialMode.PARKOUR:(s.type.ordinal()%3==2?TrialMode.ECHO:TrialMode.RUNES);
-        int[] sequence=sequenceFor(s.type);
-        if(mode==TrialMode.ECHO)sequence=new int[]{2,1,0};
+        TrialMode mode=switch(s.type.ordinal()%4){case 1->TrialMode.PARKOUR;case 2->TrialMode.ECHO;case 3->TrialMode.MEMORY;default->TrialMode.RUNES;};
+        int[] sequence=switch(mode){case PARKOUR->new int[0];case ECHO->reverse(sequenceFor(s.type));case MEMORY->memorySequenceFor(s.type);default->sequenceFor(s.type);};
         Location target=mode==TrialMode.PARKOUR?s.location.clone().add(-3,3,-3):null;
         TrialRun run=new TrialRun(s,mode,sequence,target);
         trials.put(p.getUniqueId(),run);
@@ -274,8 +331,11 @@ public final class WorldFeatures implements Listener {
             p.sendTitle("§6ASCENT TRIAL","§7Reach the golden summit",10,50,10);
             p.sendMessage("§eClimb the ancient steps and touch the golden summit.");
         }else if(mode==TrialMode.ECHO){
-            p.sendTitle("§6ECHO TRIAL","§7The rune cycle runs backwards",10,50,10);
-            p.sendMessage("§eRead the ancient cycle backwards. First: §f"+sequenceName(run.sequence[0]));
+            p.sendTitle("§6ECHO TRIAL","§7Repeat the reversed rune cycle",10,50,10);
+            p.sendMessage("§eFirst rune: §f"+sequenceName(run.sequence[0]));
+        }else if(mode==TrialMode.MEMORY){
+            p.sendTitle("§6MEMORY TRIAL","§7Repeat the four-beat pattern",10,50,10);
+            p.sendMessage("§eRemember the four marks from the Chronicle.");
         }else{
             p.sendTitle("§6RUNE TRIAL","§7Touch the three runes in order",10,50,10);
             p.sendMessage("§eThe first rune is §f"+sequenceName(run.sequence[0])+"§e. Follow the ancient cycle!");
@@ -290,6 +350,20 @@ public final class WorldFeatures implements Listener {
         int shift=t.ordinal()%3;
         return new int[]{shift,(shift+1)%3,(shift+2)%3};
     }
+    private int[] memorySequenceFor(RelicType t) {
+        int shift=t.ordinal()%3;
+        return new int[]{shift,(shift+2)%3,(shift+1)%3,shift};
+    }
+    private int[] reverse(int[] source) {
+        int[] result=new int[source.length];
+        for(int i=0;i<source.length;i++)result[i]=source[source.length-1-i];
+        return result;
+    }
+    private String sequenceText(int[] sequence) {
+        StringJoiner joiner=new StringJoiner(" → ");
+        for(int rune:sequence)joiner.add(sequenceName(rune));
+        return joiner.toString();
+    }
     private String sequenceName(int i){return switch(i){case 0->"AMETHYST";case 1->"VOID";default->"LIGHT";};}
 
     private void progress(Player p,Shrine s,Block b) {
@@ -301,8 +375,8 @@ public final class WorldFeatures implements Listener {
             p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_BASS,1,.6f);return;
         }
         run.progress++;p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_CHIME,1,1.2f);
-        p.sendActionBar("§6Trial: §f"+run.progress+"/3 runes");
-        if(run.progress>=3) complete(p,run);
+        p.sendActionBar("§6Trial: §f"+run.progress+"/"+run.sequence.length+" runes");
+        if(run.progress>=run.sequence.length) complete(p,run);
     }
 
     @EventHandler public void onMove(PlayerMoveEvent e) {
@@ -374,7 +448,7 @@ public final class WorldFeatures implements Listener {
         final String key;final RelicType type;final Location location;
         Shrine(String key,RelicType type,Location location){this.key=key;this.type=type;this.location=location;}
     }
-    private enum TrialMode { RUNES, PARKOUR, ECHO }
+    private enum TrialMode { RUNES, PARKOUR, ECHO, MEMORY }
     private static final class TrialRun {
         final Shrine shrine;final TrialMode mode;final int[] sequence;final Location target;int progress=0;BukkitTask timeout;
         TrialRun(Shrine shrine,TrialMode mode,int[] sequence,Location target){this.shrine=shrine;this.mode=mode;this.sequence=sequence;this.target=target;}
