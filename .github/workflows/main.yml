@@ -15,6 +15,13 @@ jobs:
         with:
           gradle-version: 9.2.1
       - run: gradle build
+      - name: Build Paper plugin
+        run: mvn -B -f paper-plugin/pom.xml package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relics-rituals-paper-jar
+          path: paper-plugin/target/*.jar
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: relics-rituals-jar
