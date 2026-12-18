@@ -21,7 +21,7 @@ Run `./gradlew clean build` (Windows: `gradlew.bat clean build`). The shaded plu
 - No custom bosses, boss bars or boss fights are included.
 - Survival and Adventure players are limited to one registered relic. Creative mode is exempt.
 - Ownership is stored in SQLite (`relics.db`); existing `players.yml` ownership is migrated once.
-- Extra or foreign relics detected during reconciliation are secured in `recovery.yml`, rather than silently deleted. After an admin removes the player's registered relic, the player can use `/relics recover` to claim a mailbox item.
+- Extra or foreign relics detected in player or ender-chest inventories are secured in `recovery.yml`, rather than silently deleted. Bound relics are also secured there on death. `/relics recover` restores the player's own registered relic after death, or a quarantined relic once an admin clears current ownership.
 - Bound relics cannot be dropped normally and common container transfer/theft paths are blocked.
 
 ## Commands
@@ -48,7 +48,7 @@ Relic IDs: `inferno_core`, `tidal_heart`, `storm_sigil`, `earthen_heart`, `frost
 - Shrine generation runs when a chunk is first generated; existing chunks are not retrofitted and this is not a custom vanilla world-generation registry.
 - Shrines use a compact shared footprint with eight themed palettes/decorations, not eight fully separate large dungeon layouts.
 - Trial variety is currently three compact challenge styles; there are no multi-room procedural dungeons or complex redstone-like puzzles yet.
-- The ownership guard covers common inventory paths and mailbox recovery, but cannot guarantee protection against every third-party plugin, NBT editor, command, custom trade system or nested shulker exploit. Test on a staging server before a public SMP launch.
+- The ownership guard covers common inventory paths, ender chests, death drops and mailbox recovery, but cannot guarantee protection against every third-party plugin, NBT editor, command, custom trade system or nested shulker exploit. Test on a staging server before a public SMP launch.
 - Abilities, structure terrain placement, multiplayer edge cases, and PvP balance need live testing.
 
 The active Paper port is on `paper-plugin`; the original Fabric source on `main` is preserved separately.
