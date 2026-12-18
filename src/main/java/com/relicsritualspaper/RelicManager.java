@@ -93,6 +93,13 @@ public final class RelicManager {
         }
     }
 
+    public boolean recover(Player player){
+        RelicType registered=owned(player);
+        boolean restored=RecoveryMailbox.claim(plugin,player,registered,items);
+        if(restored)owned(player);
+        return restored;
+    }
+
     public boolean remove(Player player){
         UUID uuid=player.getUniqueId();
         owners.remove(uuid);database.removeRelic(uuid);
