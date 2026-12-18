@@ -19,11 +19,14 @@ public final class RelicsPlugin extends JavaPlugin {
         worldFeatures = new WorldFeatures(this, relicItems, relicManager);
         getServer().getPluginManager().registerEvents(new RelicListener(this, relicItems, relicManager, abilities), this);
         getServer().getPluginManager().registerEvents(worldFeatures, this);
-        RelicsCommand command = new RelicsCommand(this, relicManager);
+        RelicsCommand command = new RelicsCommand(this, relicManager, worldFeatures);
         if (getCommand("relics") != null) {
             getCommand("relics").setExecutor(command);
             getCommand("relics").setTabCompleter(command);
         }
+        SettingsMenu settingsMenu = new SettingsMenu(this);
+        getServer().getPluginManager().registerEvents(settingsMenu, this);
+        if (getCommand("settings") != null) getCommand("settings").setExecutor(settingsMenu);
         getLogger().info("Relics & Rituals Paper plugin enabled.");
     }
 
