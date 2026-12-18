@@ -26,7 +26,8 @@ public final class RelicListener implements Listener {
         while(iterator.hasNext()){
             ItemStack item=iterator.next();
             if(items.isRelic(item)){
-                RecoveryMailbox.store(plugin,e.getEntity().getUniqueId(),item);
+                java.util.UUID bound=items.getOwner(item);
+                RecoveryMailbox.store(plugin,bound!=null?bound:e.getEntity().getUniqueId(),item);
                 iterator.remove();
                 secured=true;
             }
