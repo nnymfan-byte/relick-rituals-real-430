@@ -2,6 +2,7 @@ package com.relicsritualspaper;
 
 import org.bukkit.*;
 import org.bukkit.block.Block;
+import org.bukkit.block.Biome;
 import org.bukkit.block.Chest;
 import org.bukkit.block.Container;
 import org.bukkit.entity.Player;
@@ -117,6 +118,7 @@ public final class WorldFeatures implements Listener {
             for(int h=0;h<3;h++) w.getBlockAt(x+corner[0],y+h,z+corner[1]).setType(p[h%2]);
             w.getBlockAt(x+corner[0],y+3,z+corner[1]).setType(p[2]);
         }
+        decorateShrine(w,x,y,z,type,p,random);
         w.getBlockAt(x,y,z).setType(Material.LODESTONE);
         w.getBlockAt(x-2,y,z).setType(RUNES[0]);
         w.getBlockAt(x+2,y,z).setType(RUNES[1]);
@@ -130,6 +132,71 @@ public final class WorldFeatures implements Listener {
             chest.update();
         }
         w.spawnParticle(Particle.END_ROD,o.clone().add(0,1,0),18,.8,.6,.8,.02);
+    }
+
+
+    private void decorateShrine(World w,int x,int y,int z,RelicType type,Material[] p,Random random) {
+        switch(type) {
+            case INFERNO_CORE -> {
+                for(int dx:new int[]{-3,3}) {
+                    w.getBlockAt(x+dx,y+1,z).setType(Material.SOUL_CAMPFIRE);
+                    w.getBlockAt(x+dx,y+2,z).setType(Material.CHAIN);
+                }
+                w.getBlockAt(x,y+1,z-3).setType(Material.MAGMA_BLOCK);
+                w.getBlockAt(x,y+1,z+3).setType(Material.MAGMA_BLOCK);
+            }
+            case TIDAL_HEART -> {
+                for(int[] pos:new int[][]{{-3,0},{3,0},{0,-3},{0,3}}) {
+                    w.getBlockAt(x+pos[0],y+1,z+pos[1]).setType(Material.SEA_LANTERN);
+                    w.getBlockAt(x+pos[0],y+2,z+pos[1]).setType(Material.WATER);
+                }
+                w.getBlockAt(x-3,y+2,z-3).setType(Material.PRISMARINE_BRICKS);
+                w.getBlockAt(x+3,y+2,z+3).setType(Material.PRISMARINE_BRICKS);
+            }
+            case STORM_SIGIL -> {
+                for(int[] pos:new int[][]{{-3,-3},{-3,3},{3,-3},{3,3}}) {
+                    w.getBlockAt(x+pos[0],y+4,z+pos[1]).setType(Material.LIGHTNING_ROD);
+                    w.getBlockAt(x+pos[0],y+5,z+pos[1]).setType(Material.COPPER_BULB);
+                }
+            }
+            case EARTHEN_HEART -> {
+                for(int i=0;i<8;i++) {
+                    double a=Math.PI*2*i/8.0;
+                    int bx=x+(int)Math.round(Math.cos(a)*5), bz=z+(int)Math.round(Math.sin(a)*5);
+                    w.getBlockAt(bx,y,bz).setType(i%2==0?Material.MOSSY_COBBLESTONE:Material.MOSS_BLOCK);
+                    if(i%2==0) w.getBlockAt(bx,y+1,bz).setType(Material.MOSS_CARPET);
+                }
+            }
+            case FROST_CROWN -> {
+                for(int[] pos:new int[][]{{-3,-3},{-3,3},{3,-3},{3,3}}) {
+                    for(int h=0;h<2+random.nextInt(3);h++) w.getBlockAt(x+pos[0],y+4+h,z+pos[1]).setType(h%2==0?Material.PACKED_ICE:Material.BLUE_ICE);
+                }
+                w.getBlockAt(x,y+2,z-3).setType(Material.SNOW_BLOCK);
+                w.getBlockAt(x,y+2,z+3).setType(Material.SNOW_BLOCK);
+            }
+            case SHADOW_ESSENCE -> {
+                for(int[] pos:new int[][]{{-3,0},{3,0},{0,-3},{0,3}}) {
+                    for(int h=0;h<3;h++) w.getBlockAt(x+pos[0],y+1+h,z+pos[1]).setType(Material.CRYING_OBSIDIAN);
+                    w.getBlockAt(x+pos[0],y+4,z+pos[1]).setType(Material.SOUL_LANTERN);
+                }
+            }
+            case CELESTIAL_LIGHT -> {
+                for(int dx:new int[]{-2,2}) for(int dz:new int[]{-2,2}) {
+                    w.getBlockAt(x+dx,y+1,z+dz).setType(Material.GOLD_BLOCK);
+                    w.getBlockAt(x+dx,y+2,z+dz).setType(Material.QUARTZ_PILLAR);
+                    w.getBlockAt(x+dx,y+3,z+dz).setType(Material.SEA_LANTERN);
+                }
+                w.getBlockAt(x,y+2,z-3).setType(Material.BEACON);
+            }
+            case NATURES_SOUL -> {
+                for(int dx=-2;dx<=2;dx++) for(int dz=-2;dz<=2;dz++)
+                    if(Math.abs(dx)+Math.abs(dz)<=3) w.getBlockAt(x+dx,y+4,z+dz).setType(Material.OAK_LEAVES);
+                for(int[] pos:new int[][]{{-3,0},{3,0},{0,-3},{0,3}}) {
+                    w.getBlockAt(x+pos[0],y+1,z+pos[1]).setType(Material.OAK_LOG);
+                    w.getBlockAt(x+pos[0],y+2,z+pos[1]).setType(Material.FLOWERING_AZALEA_LEAVES);
+                }
+            }
+        }
     }
 
     private Material ritualMaterial(RelicType t) {
