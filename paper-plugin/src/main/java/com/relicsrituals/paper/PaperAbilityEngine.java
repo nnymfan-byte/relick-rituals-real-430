@@ -19,7 +19,8 @@ public final class PaperAbilityEngine implements Listener {
     private final Map<UUID,Integer> bloodHits = new HashMap<>();
     private final Map<UUID,Long> bloodDrainEnds = new HashMap<>();
     private final Map<UUID,Double> bloodCaps = new HashMap<>();
-    private final Map<UUID,Long> bloodCapEnds = new HashMap<>();\n    private final Map<UUID,Long> playerFreezeEnds = new HashMap<>();
+    private final Map<UUID,Long> bloodCapEnds = new HashMap<>();
+    private final Map<UUID,Long> playerFreezeEnds = new HashMap<>();
     private final Map<UUID,Map<String,Long>> cooldowns = new HashMap<>();
 
     public PaperAbilityEngine(RelicsRitualsPlugin plugin){this.plugin=plugin;}
