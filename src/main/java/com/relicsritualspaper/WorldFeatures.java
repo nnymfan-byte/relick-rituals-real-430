@@ -130,6 +130,10 @@ public final class WorldFeatures implements Listener {
             w.getBlockAt(x-1,y+1,z-1).setType(p[1]);
             w.getBlockAt(x-2,y+2,z-2).setType(p[1]);
             w.getBlockAt(x-3,y+3,z-3).setType(Material.GOLD_BLOCK);
+            // Clear headroom through the Shadow crypt roof so its ascent is actually traversable.
+            w.getBlockAt(x-2,y+4,z-2).setType(Material.AIR);
+            w.getBlockAt(x-3,y+4,z-3).setType(Material.AIR);
+            w.getBlockAt(x-3,y+5,z-3).setType(Material.AIR);
         }
         w.getBlockAt(x,y,z).setType(Material.LODESTONE);
         w.getBlockAt(x-2,y,z).setType(RUNES[0]);
