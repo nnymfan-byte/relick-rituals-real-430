@@ -55,18 +55,29 @@ public final class RelicCommand {
         root.then(Commands.literal("info").executes(RelicCommand::info));
         root.then(Commands.literal("cooldowns").executes(RelicCommand::cooldowns));
         root.then(Commands.literal("stats").executes(RelicCommand::stats));
+        root.then(Commands.literal("locate")
+                .executes(RelicCommand::locateAll)
+                .then(Commands.argument("relic", StringArgumentType.word()).suggests(RELICS)
+                        .executes(RelicCommand::locateRelic)));
 
         // ---------- admin commands ----------
         java.util.function.Predicate<CommandSourceStack> admin =
                 source -> source.permissions().hasPermission(
                         new Permission.HasCommandLevel(PermissionLevel.byId(2)));
 
-        root.then(Commands.literal("give").requires(admin)
-                .then(Commands.argument("player", EntityArgument.player())
+        // Creative players can give/test a Relic on themselves. Giving to another player stays OP-only.
+        root.then(Commands.literal("give")
+                .then(Commands.argument("relic", StringArgumentType.word()).suggests(RELICS)
+                        .requires(source -> source.getEntity() instanceof ServerPlayer p && p.getAbilities().instabuild)
+                        .executes(c -> giveSelf(c, false)))
+                .then(Commands.argument("player", EntityArgument.player()).requires(admin)
                         .then(Commands.argument("relic", StringArgumentType.word()).suggests(RELICS)
                                 .executes(c -> give(c, false)))));
-        root.then(Commands.literal("test").requires(admin)
-                .then(Commands.argument("player", EntityArgument.player())
+        root.then(Commands.literal("test")
+                .then(Commands.argument("relic", StringArgumentType.word()).suggests(RELICS)
+                        .requires(source -> source.getEntity() instanceof ServerPlayer p && p.getAbilities().instabuild)
+                        .executes(c -> giveSelf(c, true)))
+                .then(Commands.argument("player", EntityArgument.player()).requires(admin)
                         .then(Commands.argument("relic", StringArgumentType.word()).suggests(RELICS)
                                 .executes(c -> give(c, true)))));
         root.then(Commands.literal("remove").requires(admin)
@@ -121,7 +132,9 @@ public final class RelicCommand {
         ok(c, "/relic info - your Relic and abilities");
         ok(c, "/relic cooldowns - your ability cooldowns");
         ok(c, "/relic stats - your statistics");
+        ok(c, "/relic locate [relic] - find configured Ritual altars in this dimension");
         ok(c, "/settings - open the settings screen (client mod)");
+        ok(c, "Creative: /relic give <relic> or /relic test <relic> (self only).");
         if (Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(c.getSource())) {
             ok(c, "Admin: give, remove, list, test, cooldown reset|set, ritual start|cancel|list|setup, reload");
         }
@@ -172,12 +185,48 @@ public final class RelicCommand {
     }
 
     // ============================== admin commands ==============================
+    private static int giveSelf(CommandContext<CommandSourceStack> c, boolean test) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        RelicType t = relicArg(c);
+        if (t == null) return err(c, "Unknown relic. Use /relic list");
+        RelicsMod.RELICS.grant(p, t, test);
+        return ok(c, (test ? "Gave you a temporary TEST " : "Gave you the ")
+                + RelicsMod.CONFIG.displayName(t) + ". Put it in your offhand to use it.");
+    }
+
     private static int give(CommandContext<CommandSourceStack> c, boolean test) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = EntityArgument.getPlayer(c, "player");
         RelicType t = relicArg(c);
         if (t == null) return err(c, "Unknown relic. Use /relic list");
         RelicsMod.RELICS.grant(p, t, test);
         return ok(c, (test ? "Gave a temporary TEST " : "Gave the ") + RelicsMod.CONFIG.displayName(t) + " to " + p.getName().getString());
+    }
+
+    private static int locateAll(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        return locate(c, null);
+    }
+
+    private static int locateRelic(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        return locate(c, relicArg(c));
+    }
+
+    private static int locate(CommandContext<CommandSourceStack> c, RelicType filter) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        String dimension = p.level().dimension().identifier().toString();
+        int found = 0;
+        for (ConfigManager.RitualLocation loc : RelicsMod.CONFIG.rituals.locations) {
+            if (!loc.configured || !dimension.equals(loc.dimension)) continue;
+            if (filter != null && !filter.name().equalsIgnoreCase(loc.relic)) continue;
+            String kind = loc.recovery ? "recovery" : "initial";
+            ok(c, loc.relic.toLowerCase() + " " + kind + " altar: X " + loc.x + ", Y " + loc.y + ", Z " + loc.z);
+            found++;
+        }
+        if (found == 0) {
+            return err(c, "No configured Ritual altar found in this dimension"
+                    + (filter == null ? "." : " for " + filter.key() + ".")
+                    + " An OP must place one with /relic ritual setup <relic> <initial|recovery>.");
+        }
+        return found;
     }
 
     private static int remove(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
