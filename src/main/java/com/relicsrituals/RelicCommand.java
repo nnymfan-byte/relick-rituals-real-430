@@ -207,7 +207,9 @@ public final class RelicCommand {
     }
 
     private static int locateRelic(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
-        return locate(c, relicArg(c));
+        RelicType t = relicArg(c);
+        if (t == null) return err(c, "Unknown relic. Use /relic list");
+        return locate(c, t);
     }
 
     private static int locate(CommandContext<CommandSourceStack> c, RelicType filter) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
