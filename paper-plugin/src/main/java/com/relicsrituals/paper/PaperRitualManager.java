@@ -5,7 +5,7 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.*;
 
@@ -132,7 +132,7 @@ public final class PaperRitualManager {
         Bukkit.broadcastMessage(ChatColor.GOLD+p.getName()+" tente d'obtenir "+relic.display+" à "+altar.getBlockX()+" "+altar.getBlockY()+" "+altar.getBlockZ()+". Préparation : "+prep+" secondes.");
         sendObjectives(s);
         p.getWorld().playSound(altar,Sound.ENTITY_ENDER_DRAGON_GROWL,1f,.8f);
-        Bukkit.getScheduler().runTaskTimer(plugin,()->tick(s,hunt),20L,20L);
+        new BukkitRunnable(){ @Override public void run(){ if(active!=s){cancel();return;} tick(s,hunt); } }.runTaskTimer(plugin,20L,20L);
     }
     private void sendObjectives(Session s) {
         for(var entry:s.objectives.entrySet()) {
