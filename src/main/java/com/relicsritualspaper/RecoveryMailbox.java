@@ -16,7 +16,11 @@ public final class RecoveryMailbox {
         File file=new File(plugin.getDataFolder(),"recovery.yml");
         YamlConfiguration data=YamlConfiguration.loadConfiguration(file);
         List<String> entries=new ArrayList<>(data.getStringList(owner.toString()));
-        entries.add(Base64.getEncoder().encodeToString(item.serializeAsBytes()));
+        for(int i=0;i<item.getAmount();i++) {
+            ItemStack single=item.clone();
+            single.setAmount(1);
+            entries.add(Base64.getEncoder().encodeToString(single.serializeAsBytes()));
+        }
         data.set(owner.toString(),entries);
         save(plugin,file,data);
     }
