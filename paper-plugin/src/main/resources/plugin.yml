@@ -1,0 +1,15 @@
+name: RelicsRituals
+version: 1.0.0
+main: com.relicsrituals.paper.RelicsRitualsPlugin
+api-version: '1.21.11'
+author: nymfan
+description: Relics, abilities and ritual altars for Paper 1.21.11
+commands:
+  relic:
+    description: Relics & Rituals commands
+    usage: /relic help
+    aliases: [relics]
+permissions:
+  relics.admin:
+    description: Administer Relics & Rituals
+    default: op
