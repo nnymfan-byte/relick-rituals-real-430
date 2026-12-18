@@ -436,6 +436,20 @@ public final class WorldFeatures implements Listener {
         }
     }
 
+    public void shutdown() {
+        for(Map.Entry<UUID,TrialRun> entry:trials.entrySet()) {
+            TrialRun run=entry.getValue();
+            if(run.timeout!=null)run.timeout.cancel();
+            Player player=Bukkit.getPlayer(entry.getKey());
+            if(player!=null) {
+                Map<Integer,ItemStack> overflow=player.getInventory().addItem(new ItemStack(run.offering,run.amount));
+                overflow.values().forEach(item->player.getWorld().dropItemNaturally(player.getLocation(),item));
+                player.sendMessage("§eThe server is restarting. Your unfinished Trial offering was returned.");
+            }
+        }
+        trials.clear();
+    }
+
     private void complete(Player p,TrialRun run) {
         if(p.getInventory().firstEmpty()<0) {
             p.sendMessage("§eYour Trial is complete, but your inventory is full. Make one free slot and repeat the final step to claim the relic.");
