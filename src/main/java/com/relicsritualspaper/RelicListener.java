@@ -38,6 +38,8 @@ public final class RelicListener implements Listener {
     @EventHandler public void onPickup(EntityPickupItemEvent e){
         if(!(e.getEntity() instanceof Player p)||p.getGameMode()==GameMode.CREATIVE)return;
         RelicType type=items.getType(e.getItem().getItemStack());if(type==null)return;
+        java.util.UUID bound=items.getOwner(e.getItem().getItemStack());
+        if(bound!=null&&!bound.equals(p.getUniqueId())){e.setCancelled(true);return;}
         RelicType owned=relics.owned(p);if(owned!=null){e.setCancelled(true);p.sendMessage("§cYou already own "+owned.displayName()+".");}
     }
     @EventHandler public void onClick(InventoryClickEvent e){
@@ -45,8 +47,10 @@ public final class RelicListener implements Listener {
         ItemStack cursor=e.getCursor(),clicked=e.getCurrentItem();
         boolean top=e.getClickedInventory()!=null&&e.getClickedInventory()!=p.getInventory();
         boolean hotbarRelic=e.getHotbarButton()>=0&&items.isRelic(p.getInventory().getItem(e.getHotbarButton()));
-        if(top&&(items.isRelic(cursor)||(e.isShiftClick()&&items.isRelic(clicked))||hotbarRelic)){
-            e.setCancelled(true);p.sendMessage("§cRelics cannot be stored in containers.");
+        boolean movingIntoContainer=e.isShiftClick()&&items.isRelic(clicked)&&e.getView().getTopInventory().getSize()>0;
+        boolean foreignRelic=items.isRelic(clicked)&&items.getOwner(clicked)!=null&&!p.getUniqueId().equals(items.getOwner(clicked));
+        if(foreignRelic||(top&&(items.isRelic(cursor)||hotbarRelic))||movingIntoContainer){
+            e.setCancelled(true);p.sendMessage("§cBound relics cannot be transferred or stored this way.");
         }
     }
     @EventHandler public void onDrag(InventoryDragEvent e){
