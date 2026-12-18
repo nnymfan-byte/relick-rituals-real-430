@@ -1,0 +1,23 @@
+name: Build Resource Pack
+on:
+  workflow_dispatch:
+  push:
+    branches: [paper-plugin-clean]
+    paths:
+      - 'tools/generate_resource_pack.py'
+      - '.github/workflows/resource-pack.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate 3D resource pack
+        run: python tools/generate_resource_pack.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RelicsRituals-3D-Pack
+          path: RelicsRituals-3D-Pack.zip
+          if-no-files-found: error
