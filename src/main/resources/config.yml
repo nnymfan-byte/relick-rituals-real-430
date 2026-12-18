@@ -1,0 +1,35 @@
+settings:
+  cooldown-actionbar: true
+  creative-multiple-relics: true
+  prevent-friendly-fire: true
+
+structures:
+  enabled: true
+  one-in-chunks: 360
+  minimum-distance: 180
+  minimum-y: 45
+  maximum-y: 190
+
+rituals:
+  ingredient-count: 4
+
+trials:
+  time-limit-seconds: 75
+
+abilities:
+  flame-burst: { cooldown: 8, damage: 5.0, radius: 4.0 }
+  infernal-dash: { cooldown: 12, damage: 4.0, range: 7.0 }
+  tidal-wave: { cooldown: 10, damage: 4.0, range: 9.0 }
+  ocean-protection: { cooldown: 18, duration-seconds: 5 }
+  thunderstrike: { cooldown: 12, damage: 6.0, range: 18.0 }
+  lightning-dash: { cooldown: 12, damage: 4.0, range: 7.0 }
+  earthquake: { cooldown: 10, damage: 5.0, radius: 5.0 }
+  stone-guard: { cooldown: 18, duration-seconds: 5 }
+  frost-nova: { cooldown: 10, damage: 3.0, radius: 5.0 }
+  frozen-prison: { cooldown: 16, duration-seconds: 2, range: 12.0 }
+  shadow-step: { cooldown: 12, range: 8.0 }
+  void-pulse: { cooldown: 12, damage: 4.0, radius: 5.0 }
+  radiant-burst: { cooldown: 10, damage: 4.0, radius: 5.0 }
+  divine-protection: { cooldown: 20, duration-seconds: 5 }
+  natures-wrath: { cooldown: 12, damage: 3.0, radius: 5.0 }
+  natural-regeneration: { cooldown: 24, duration-seconds: 6 }
