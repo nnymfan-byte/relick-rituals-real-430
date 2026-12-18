@@ -19,6 +19,7 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.meta.BookMeta;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.persistence.PersistentDataType;
@@ -239,7 +240,7 @@ public final class WorldFeatures implements Listener {
     }
 
     @EventHandler public void onInteract(PlayerInteractEvent e) {
-        if(e.getAction()!=Action.RIGHT_CLICK_BLOCK || e.getClickedBlock()==null || e.getHand()==null) return;
+        if(e.getAction()!=Action.RIGHT_CLICK_BLOCK || e.getClickedBlock()==null || e.getHand()!=EquipmentSlot.HAND) return;
         Player p=e.getPlayer(); Block b=e.getClickedBlock();
         if(b.getType()!=Material.LODESTONE && !isRune(b.getType())) return;
         Shrine shrine=findShrine(b.getLocation());
