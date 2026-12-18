@@ -20,7 +20,7 @@ Run `./gradlew clean build` (Windows: `gradlew.bat clean build`). The shaded plu
 - Four Trial styles are implemented: rune sequence, reverse-rune Echo, a four-symbol memory puzzle, and a short parkour ascent to a golden summit. The style is selected by relic.
 - No custom bosses, boss bars or boss fights are included.
 - Survival and Adventure players are limited to one registered relic. Creative mode is exempt.
-- Ownership is stored in SQLite (`relics.db`); existing `players.yml` ownership is migrated once.
+- Ownership and ability cooldown expiry times are stored in SQLite (`relics.db`); existing `players.yml` ownership is migrated once. Cooldowns continue counting down across server restarts.
 - Extra or foreign relics detected in player or ender-chest inventories are secured in `recovery.yml`, rather than silently deleted. Bound relics are also secured there on death. `/relics recover` restores the player's own registered relic after death, or a quarantined relic once an admin clears current ownership.
 - Relic items are unstackable. Bound relics cannot be dropped normally; duplicate stacks are split into individual recovery entries, and common container transfer/theft paths are blocked.
 
@@ -38,7 +38,7 @@ Relic IDs: `inferno_core`, `tidal_heart`, `storm_sigil`, `earthen_heart`, `frost
 
 ## Data files
 
-- `plugins/RelicsAndRituals/relics.db`: SQLite ownership records.
+- `plugins/RelicsAndRituals/relics.db`: SQLite ownership and ability cooldown records.
 - `plugins/RelicsAndRituals/structures.yml`: generated shrine locations and relic types.
 - `plugins/RelicsAndRituals/recovery.yml`: secured extra relic items.
 - `plugins/RelicsAndRituals/config.yml`: structure frequency, spacing, height, ritual count, Trial timer and ability tuning.
