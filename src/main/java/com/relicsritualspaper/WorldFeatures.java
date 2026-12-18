@@ -148,8 +148,8 @@ public final class WorldFeatures implements Listener {
                 String clueText=type.ordinal()%3==1
                     ? "The shrine's highest golden stone marks the end of the ascent. Reach it without leaving the sanctuary."
                     : type.ordinal()%3==2
-                        ? "The three runes speak in reverse. Read the ancient cycle backwards, beginning with its final mark."
-                        : "The first rune is "+sequenceName(sequenceFor(type)[0])+". The other two follow in the ancient cycle.";
+                        ? "The three runes speak in reverse. Read backwards: LIGHT, then VOID, then AMETHYST."
+                        : "The first rune is "+sequenceName(sequenceFor(type)[0])+". The cycle is AMETHYST, VOID, LIGHT; continue from the marked first rune.";
                 book.addPage("The "+type.displayName()+" shrine remembers an old ritual.\n\n"+clueText+"\n\nComplete the Trial before the timer expires.");
                 clue.setItemMeta(book);
             }
@@ -264,7 +264,7 @@ public final class WorldFeatures implements Listener {
         remove(p,ingredient,needed);
         TrialMode mode=s.type.ordinal()%3==1?TrialMode.PARKOUR:(s.type.ordinal()%3==2?TrialMode.ECHO:TrialMode.RUNES);
         int[] sequence=sequenceFor(s.type);
-        if(mode==TrialMode.ECHO){int[] reversed={sequence[2],sequence[1],sequence[0]};sequence=reversed;}
+        if(mode==TrialMode.ECHO)sequence=new int[]{2,1,0};
         Location target=mode==TrialMode.PARKOUR?s.location.clone().add(-3,3,-3):null;
         TrialRun run=new TrialRun(s,mode,sequence,target);
         trials.put(p.getUniqueId(),run);
