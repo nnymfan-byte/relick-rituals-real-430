@@ -138,10 +138,18 @@ public final class RelicManager {
         UUID uuid=player.getUniqueId();
         owners.remove(uuid);database.removeRelic(uuid);
         for(int slot=0;slot<player.getInventory().getSize();slot++){
-            if(items.isRelic(player.getInventory().getItem(slot)))player.getInventory().setItem(slot,null);
+            ItemStack item=player.getInventory().getItem(slot);
+            if(!items.isRelic(item))continue;
+            UUID bound=items.getOwner(item);
+            if(bound!=null&&!bound.equals(uuid))RecoveryMailbox.store(plugin,bound,item);
+            player.getInventory().setItem(slot,null);
         }
         for(int slot=0;slot<player.getEnderChest().getSize();slot++){
-            if(items.isRelic(player.getEnderChest().getItem(slot)))player.getEnderChest().setItem(slot,null);
+            ItemStack item=player.getEnderChest().getItem(slot);
+            if(!items.isRelic(item))continue;
+            UUID bound=items.getOwner(item);
+            if(bound!=null&&!bound.equals(uuid))RecoveryMailbox.store(plugin,bound,item);
+            player.getEnderChest().setItem(slot,null);
         }
         player.sendMessage("§eYour registered relic has been removed.");
         return true;
