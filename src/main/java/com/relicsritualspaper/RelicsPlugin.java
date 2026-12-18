@@ -28,6 +28,7 @@ public final class RelicsPlugin extends JavaPlugin {
     }
 
     @Override public void onDisable() {
+        if (worldFeatures != null) worldFeatures.shutdown();
         if (relicManager != null) relicManager.save();
         if (database != null) database.close();
     }
