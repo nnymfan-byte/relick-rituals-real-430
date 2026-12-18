@@ -19,7 +19,7 @@ public final class PaperAbilityEngine implements Listener {
     private final Map<UUID,Integer> bloodHits = new HashMap<>();
     private final Map<UUID,Long> bloodDrainEnds = new HashMap<>();
     private final Map<UUID,Double> bloodCaps = new HashMap<>();
-    private final Map<UUID,Long> bloodCapEnds = new HashMap<>();
+    private final Map<UUID,Long> bloodCapEnds = new HashMap<>();\n    private final Map<UUID,Long> playerFreezeEnds = new HashMap<>();
     private final Map<UUID,Map<String,Long>> cooldowns = new HashMap<>();
 
     public PaperAbilityEngine(RelicsRitualsPlugin plugin){this.plugin=plugin;}
@@ -87,7 +87,7 @@ public final class PaperAbilityEngine implements Listener {
                     Block b=p.getTargetBlockExact(20);if(b==null)return false;List<Block> blocks=new ArrayList<>();
                     for(int x=-2;x<=2&&blocks.size()<3;x++)for(int y=-1;y<=2&&blocks.size()<3;y++)for(int z=-2;z<=2&&blocks.size()<3;z++){Block q=b.getRelative(x,y,z);if(q.getType()!=Material.AIR&&q.getType()!=Material.BEDROCK&&!q.isLiquid())blocks.add(q);}
                     if(blocks.isEmpty())return false;LivingEntity victim=target(p,25);Location aim=victim==null?eye.clone().add(eye.getDirection().multiply(12)):victim.getEyeLocation();
-                    for(Block q:blocks){Material mat=q.getType();q.setType(Material.AIR);FallingBlock fb=w.spawnFallingBlock(q.getLocation().add(.5,.5,.5),mat.createBlockData());fb.setDropItem(false);Vector v=aim.toVector().subtract(fb.getLocation().toVector()).normalize().multiply(1.25);fb.setVelocity(v);Bukkit.getScheduler().runTaskLater(plugin,()->{if(fb.isValid())fb.remove();},60);}
+                    for(Block q:blocks){Material mat=q.getType();q.setType(Material.AIR);FallingBlock fb=w.spawnFallingBlock(q.getLocation().add(.5,.5,.5),mat.createBlockData());fb.setDropItem(false);fb.setHurtEntities(true);fb.setDamagePerBlock(1.0f);fb.setMaxDamage(2);Vector v=aim.toVector().subtract(fb.getLocation().toVector()).normalize().multiply(1.25);fb.setVelocity(v);Bukkit.getScheduler().runTaskLater(plugin,()->{if(fb.isValid())fb.remove();},60);}
                     particles(origin,Particle.CLOUD,35,1);
                 }else{LivingEntity e=target(p,25);if(e==null)return false;Vector v=origin.toVector().subtract(e.getLocation().toVector());if(v.lengthSquared()>0)e.setVelocity(v.normalize().multiply(1.8).setY(.45));}
             }
