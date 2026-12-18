@@ -148,11 +148,12 @@ public final class WorldFeatures implements Listener {
     @EventHandler public void onInteract(PlayerInteractEvent e) {
         if(e.getAction()!=Action.RIGHT_CLICK_BLOCK || e.getClickedBlock()==null || e.getHand()==null) return;
         Player p=e.getPlayer(); Block b=e.getClickedBlock();
+        if(b.getType()!=Material.LODESTONE && !isRune(b.getType())) return;
         Shrine shrine=findShrine(b.getLocation());
         if(shrine==null) return;
         e.setCancelled(true);
         if(b.getType()==Material.LODESTONE) begin(p,shrine);
-        else if(isRune(b.getType())) progress(p,shrine,b);
+        else progress(p,shrine,b);
     }
 
     private Shrine findShrine(Location loc) {
