@@ -6,11 +6,14 @@ public final class RelicsPlugin extends JavaPlugin {
     private RelicItems relicItems;
     private RelicManager relicManager;
     private WorldFeatures worldFeatures;
+    private RelicDatabase database;
 
     @Override public void onEnable() {
         saveDefaultConfig();
         relicItems = new RelicItems(this);
-        relicManager = new RelicManager(this, relicItems);
+        try { database = new RelicDatabase(this); }
+        catch (java.sql.SQLException ex) { getLogger().severe("Could not open relic database: "+ex.getMessage()); getServer().getPluginManager().disablePlugin(this); return; }
+        relicManager = new RelicManager(this, relicItems, database);
         CooldownManager cooldowns = new CooldownManager();
         AbilityManager abilities = new AbilityManager(this, cooldowns);
         worldFeatures = new WorldFeatures(this, relicItems, relicManager);
@@ -26,5 +29,6 @@ public final class RelicsPlugin extends JavaPlugin {
 
     @Override public void onDisable() {
         if (relicManager != null) relicManager.save();
+        if (database != null) database.close();
     }
 }
