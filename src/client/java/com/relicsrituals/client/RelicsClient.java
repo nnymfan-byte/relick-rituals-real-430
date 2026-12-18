@@ -19,10 +19,9 @@ import org.lwjgl.glfw.GLFW;
  * and the /settings screen. The client only SENDS requests; the server validates everything.
  */
 public class RelicsClient implements ClientModInitializer {
-    // Default keys. Spec said R and F, but F is Minecraft's "swap hands" key (it would swap the Relic out
-    // of the offhand), so the secondary default is G. Change GLFW_KEY_G below if you prefer.
+    // Primary and secondary defaults requested for Relics & Rituals. Both remain rebindable in Controls.
     private static final int DEFAULT_PRIMARY = GLFW.GLFW_KEY_R;
-    private static final int DEFAULT_SECONDARY = GLFW.GLFW_KEY_G;
+    private static final int DEFAULT_SECONDARY = GLFW.GLFW_KEY_Z;
 
     private static KeyMapping primary;
     private static KeyMapping secondary;
