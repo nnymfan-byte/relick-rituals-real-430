@@ -10,12 +10,12 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.potion.*;
 import org.bukkit.scheduler.BukkitRunnable;
-import org.bukkit.util.*;
+import org.bukkit.util.*;\nimport org.bukkit.util.Vector;
 import java.util.*;
 
 public final class PaperAbilityEngine implements Listener {
     private final RelicsRitualsPlugin plugin;
-    private final Map<UUID,Integer> bloodHits = new HashMap<>();
+    private final Map<UUID,Integer> bloodHits = new HashMap<>();\n    private final Map<UUID,Long> bloodDrainEnds = new HashMap<>();
     private final Map<UUID,Double> bloodCaps = new HashMap<>();
     private final Map<UUID,Long> bloodCapEnds = new HashMap<>();
     private final Map<UUID,Map<String,Long>> cooldowns = new HashMap<>();
@@ -77,7 +77,7 @@ public final class PaperAbilityEngine implements Listener {
                 }
             }
             case BLOOD -> {
-                if(slot==0){p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH,200,0));p.sendMessage(ChatColor.RED+"Blood Drain actif : chaque 4 coups te rend 1 cœur pendant 10 secondes.");}
+                if(slot==0){bloodDrainEnds.put(p.getUniqueId(),System.currentTimeMillis()+10000);p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH,200,0));p.sendMessage(ChatColor.RED+"Blood Drain actif : chaque 4 coups te rend 1 cœur pendant 10 secondes.");}
                 else{LivingEntity e=target(p,25);if(e==null)return false;double cap=e.getHealth();bloodCaps.put(e.getUniqueId(),cap);bloodCapEnds.put(e.getUniqueId(),System.currentTimeMillis()+5000);particles(e.getLocation(),Particle.DAMAGE_INDICATOR,30,.5);e.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING,100,0));}
             }
             case GRAVITY -> {
@@ -124,13 +124,13 @@ public final class PaperAbilityEngine implements Listener {
 
     @EventHandler(ignoreCancelled=true) public void onBloodHit(EntityDamageByEntityEvent e){
         if(!(e.getDamager() instanceof Player p)||plugin.relicType(p.getInventory().getItemInOffHand())!=RelicType.BLOOD)return;
-        if(!p.hasPotionEffect(PotionEffectType.STRENGTH))return;
+        Long active=bloodDrainEnds.get(p.getUniqueId());if(active==null||System.currentTimeMillis()>active)return;
         int n=bloodHits.merge(p.getUniqueId(),1,Integer::sum);if(n>=4){bloodHits.put(p.getUniqueId(),0);p.setHealth(Math.min(p.getMaxHealth(),p.getHealth()+2));p.getWorld().spawnParticle(Particle.HEART,p.getLocation().add(0,1,0),5,.3,.3,.3);}
     }
     @EventHandler(ignoreCancelled=true) public void onBloodRegen(EntityRegainHealthEvent e){
         UUID id=e.getEntity().getUniqueId();Long until=bloodCapEnds.get(id);Double cap=bloodCaps.get(id);
         if(until==null||cap==null)return;if(System.currentTimeMillis()>until){bloodCapEnds.remove(id);bloodCaps.remove(id);return;}
-        if(e.getEntity().getHealth()+e.getAmount()>cap)e.setAmount(Math.max(0,cap-e.getEntity().getHealth()));
+        if(!(e.getEntity() instanceof LivingEntity living))return;\n        if(living.getHealth()+e.getAmount()>cap)e.setAmount(Math.max(0,cap-living.getHealth()));
     }
     @EventHandler public void onMove(PlayerMoveEvent e){
         Long until=bloodCapEnds.get(e.getPlayer().getUniqueId());if(until!=null&&System.currentTimeMillis()>until){bloodCapEnds.remove(e.getPlayer().getUniqueId());bloodCaps.remove(e.getPlayer().getUniqueId());}
