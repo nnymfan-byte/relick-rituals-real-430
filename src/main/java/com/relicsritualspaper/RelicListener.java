@@ -47,6 +47,8 @@ public final class RelicListener implements Listener {
         if(e.getHand()!=EquipmentSlot.HAND||(e.getAction()!=Action.RIGHT_CLICK_AIR&&e.getAction()!=Action.RIGHT_CLICK_BLOCK))return;
         Player p=e.getPlayer();if(!p.hasPermission("relics.use")||p.isDead()||p.getGameMode()==GameMode.SPECTATOR)return;
         RelicType type=items.getType(e.getItem());if(type==null)return;
+        java.util.UUID boundOwner=items.getOwner(e.getItem());
+        if(boundOwner!=null&&!boundOwner.equals(p.getUniqueId())){p.sendMessage("§cThis relic is bound to another player.");return;}
         if(p.getGameMode()!=GameMode.CREATIVE){RelicType owned=relics.owned(p);if(owned!=null&&owned!=type){p.sendMessage("§cThis is not your registered relic.");return;}}
         e.setCancelled(true);abilities.activate(p,type,p.isSneaking());
     }
