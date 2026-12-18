@@ -6,6 +6,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerGameModeChangeEvent;
@@ -19,6 +20,20 @@ public final class RelicListener implements Listener {
     private final RelicsPlugin plugin;private final RelicItems items;private final RelicManager relics;private final AbilityManager abilities;
     public RelicListener(RelicsPlugin plugin,RelicItems items,RelicManager relics,AbilityManager abilities){this.plugin=plugin;this.items=items;this.relics=relics;this.abilities=abilities;}
     @EventHandler public void onJoin(PlayerJoinEvent e){relics.reconcile(e.getPlayer());}
+    @EventHandler public void onDeath(PlayerDeathEvent e){
+        java.util.Iterator<ItemStack> iterator=e.getDrops().iterator();
+        boolean secured=false;
+        while(iterator.hasNext()){
+            ItemStack item=iterator.next();
+            if(items.isRelic(item)){
+                RecoveryMailbox.store(plugin,e.getEntity().getUniqueId(),item);
+                iterator.remove();
+                secured=true;
+            }
+        }
+        if(secured)e.getEntity().sendMessage("§eYour bound relic was secured. Use /relics recover after respawning.");
+    }
+
     @EventHandler public void onDrop(PlayerDropItemEvent e){
         if(items.isRelic(e.getItemDrop().getItemStack())) {
             e.setCancelled(true);
