@@ -50,7 +50,7 @@ Relic IDs: `inferno_core`, `tidal_heart`, `storm_sigil`, `earthen_heart`, `frost
 - Trials currently include rune order, reverse-rune Echo, a four-symbol memory sequence, and a short parkour ascent. These are compact shrine challenges, not multi-room procedural dungeons or complex redstone-like puzzles.
 - The ownership guard covers common inventory paths, ender chests, death drops and mailbox recovery, but cannot guarantee protection against every third-party plugin, NBT editor, command, custom trade system or nested shulker exploit.
 - Teammate friendly-fire prevention is enabled by default and can be changed in `config.yml`. Relic damage also respects worlds with PvP disabled and normal Bukkit damage-cancellation plugins.
-- If a player disconnects during a Trial, the attempt is cancelled and its offering is returned. Test on a staging server before a public SMP launch.
+- If a player disconnects or the plugin shuts down during a Trial, the attempt is cancelled and its offering is returned; Trial progress itself is not saved. Test on a staging server before a public SMP launch.
 - Abilities, structure terrain placement, multiplayer edge cases, and PvP balance need live testing.
 
 The active Paper port is on `paper-plugin`; the original Fabric source on `main` is preserved separately.
