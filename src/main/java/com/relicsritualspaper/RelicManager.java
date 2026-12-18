@@ -94,8 +94,11 @@ public final class RelicManager {
                 // inventory by moving it to a protected recovery mailbox item stack.
                 plugin.getLogger().warning("Extra or foreign relic detected for "+player.getName()+"; quarantining it.");
                 player.getInventory().setItem(slot,null);
-                RecoveryMailbox.store(plugin,uuid,item);
-                player.sendMessage("§cAn extra relic was secured in your recovery mailbox. Contact an admin to restore it after your current relic is removed.");
+                UUID recoveryOwner=boundOwner!=null?boundOwner:uuid;
+                RecoveryMailbox.store(plugin,recoveryOwner,item);
+                player.sendMessage(boundOwner!=null&&!boundOwner.equals(uuid)
+                    ?"§cA relic bound to another player was returned to its owner's recovery mailbox."
+                    :"§cAn extra relic was secured in your recovery mailbox. Contact an admin to restore it after your current relic is removed.");
             }else {
                 kept=true;
                 if(item.getAmount()>1) {
@@ -111,8 +114,12 @@ public final class RelicManager {
             ItemStack item=player.getEnderChest().getItem(slot);
             if(!items.isRelic(item))continue;
             player.getEnderChest().setItem(slot,null);
-            RecoveryMailbox.store(plugin,uuid,item);
-            player.sendMessage("§cA relic found in your Ender Chest was secured in your recovery mailbox.");
+            UUID boundOwner=items.getOwner(item);
+            UUID recoveryOwner=boundOwner!=null?boundOwner:uuid;
+            RecoveryMailbox.store(plugin,recoveryOwner,item);
+            player.sendMessage(boundOwner!=null&&!boundOwner.equals(uuid)
+                ?"§cA foreign relic from your Ender Chest was returned to its owner's recovery mailbox."
+                :"§cA relic found in your Ender Chest was secured in your recovery mailbox.");
         }
     }
 
