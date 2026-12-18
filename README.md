@@ -46,7 +46,7 @@ Relic IDs: `inferno_core`, `tidal_heart`, `storm_sigil`, `earthen_heart`, `frost
 ## Known limitations — still requires server testing
 
 - Shrine generation runs when a chunk is first generated; existing chunks are not retrofitted and this is not a custom vanilla world-generation registry.
-- All eight relics now have distinct compact footprints and themed architectural features (for example, a roofed shadow crypt, tidal cross, frost spires and celestial platform). They are still compact shrines, not large multi-room procedural dungeons.
+- All eight relics now have distinct compact footprints and themed architectural features (for example, a roofed shadow crypt, tidal cross, frost spires and celestial platform). Each shrine also has a concealed trapdoor, climbable shaft and buried reward chamber. These are compact two-level structures, not large multi-room procedural dungeons.
 - Trials currently include rune order, reverse-rune Echo, a four-symbol memory sequence, and a short parkour ascent. These are compact shrine challenges, not multi-room procedural dungeons or complex redstone-like puzzles.
 - The ownership guard covers common inventory paths, ender chests, death drops and mailbox recovery, but cannot guarantee protection against every third-party plugin, NBT editor, command, custom trade system or nested shulker exploit.
 - Teammate friendly-fire prevention is enabled by default and can be changed in `config.yml`. Relic damage also respects worlds with PvP disabled and normal Bukkit damage-cancellation plugins.
