@@ -1,4 +1,4 @@
-package com.relicsritspaper;
+package com.relicsritualspaper;
 
 import java.util.UUID;
 
