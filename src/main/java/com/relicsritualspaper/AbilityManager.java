@@ -9,6 +9,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
+import org.bukkit.scoreboard.Team;
+import org.bukkit.GameMode;
 
 public final class AbilityManager {
     private final RelicsPlugin plugin;
@@ -50,14 +52,14 @@ public final class AbilityManager {
         p.getWorld().spawnParticle(particle,center,45,radius/2,.7,radius/2,.05);
         p.getWorld().playSound(p.getLocation(),sound,1,1);
         for(Entity e:p.getWorld().getNearbyEntities(center,radius,radius,radius))
-            if(e instanceof LivingEntity target&&target!=p)target.damage(damage,p);
+            if(e instanceof LivingEntity target&&target!=p)damage(p,target,damage);
     }
     private void dash(Player p,String id,double damage,Particle particle){
         Vector dir=p.getLocation().getDirection().normalize();
         p.setVelocity(dir.multiply(1.25).setY(Math.max(.15,dir.getY()*.5)));
         p.getWorld().spawnParticle(particle,p.getLocation(),35,.5,.5,.5,.1);
         p.getWorld().playSound(p.getLocation(),Sound.ENTITY_BLAZE_SHOOT,1,1.4f);
-        for(Entity e:p.getNearbyEntities(2.5,2.5,2.5))if(e instanceof LivingEntity t&&t!=p)t.damage(cfg(id,"damage",damage),p);
+        for(Entity e:p.getNearbyEntities(2.5,2.5,2.5))if(e instanceof LivingEntity t&&t!=p)damage(p,t,cfg(id,"damage",damage));
     }
     private void wave(Player p){
         Vector dir=p.getLocation().getDirection().normalize();Location start=p.getLocation().add(0,1,0);
@@ -65,7 +67,7 @@ public final class AbilityManager {
             Location point=start.clone().add(dir.clone().multiply(i));
             p.getWorld().spawnParticle(Particle.SPLASH,point,18,.8,.4,.8,.1);
             for(Entity e:p.getWorld().getNearbyEntities(point,1.2,1.2,1.2))
-                if(e instanceof LivingEntity t&&t!=p){t.damage(cfg("tidal-wave","damage",4),p);t.setVelocity(dir.clone().multiply(.7).setY(.2));}
+                if(e instanceof LivingEntity t&&t!=p){damage(p,t,cfg("tidal-wave","damage",4));t.setVelocity(dir.clone().multiply(.7).setY(.2));}
         }p.getWorld().playSound(p.getLocation(),Sound.ENTITY_DOLPHIN_SPLASH,1,.8f);
     }
     private void protect(Player p,String id,PotionEffectType effect,int seconds){
@@ -81,7 +83,7 @@ public final class AbilityManager {
             if(p.getEyeLocation().getDirection().normalize().dot(to.normalize())>.94&&to.length()<best){best=to.length();bestTarget=t;}
         }
         if(bestTarget==null){p.sendMessage("§cNo target in sight.");return false;}
-        bestTarget.getWorld().strikeLightningEffect(bestTarget.getLocation());bestTarget.damage(cfg("thunderstrike","damage",6),p);return true;
+        bestTarget.getWorld().strikeLightningEffect(bestTarget.getLocation());damage(p,bestTarget,cfg("thunderstrike","damage",6));return true;
     }
     private void frost(Player p){
         burst(p,"frost-nova",5,3,Particle.SNOWFLAKE,Sound.BLOCK_GLASS_BREAK);
@@ -103,6 +105,19 @@ public final class AbilityManager {
         p.getWorld().spawnParticle(Particle.PORTAL,from.add(0,1,0),35,.5,.8,.5,.2);
         p.getWorld().playSound(dest,Sound.ENTITY_ENDERMAN_TELEPORT,1,1);return true;
     }
+
+    private void damage(Player source,LivingEntity target,double amount) {
+        if(target instanceof Player victim) {
+            if(victim.getGameMode()==GameMode.CREATIVE||victim.getGameMode()==GameMode.SPECTATOR) return;
+            if(plugin.getConfig().getBoolean("settings.prevent-friendly-fire",false)) {
+                Team a=source.getServer().getScoreboardManager().getMainScoreboard().getEntryTeam(source.getName());
+                Team b=source.getServer().getScoreboardManager().getMainScoreboard().getEntryTeam(victim.getName());
+                if(a!=null&&b!=null&&a.getName().equals(b.getName())) return;
+            }
+        }
+        target.damage(amount,source);
+    }
+
     private void roots(Player p){
         burst(p,"natures-wrath",5,3,Particle.HAPPY_VILLAGER,Sound.BLOCK_ROOTED_DIRT_BREAK);
         for(Entity e:p.getNearbyEntities(5,3,5))if(e instanceof LivingEntity t&&t!=p)t.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,50,2));
