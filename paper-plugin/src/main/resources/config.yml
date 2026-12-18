@@ -1,13 +1,21 @@
-# Relics & Rituals - Paper configuration
+# Relics & Rituals - Paper 1.21.11
 abilities:
   cooldown-seconds: 10
   range: 20
+
 rituals:
   initial-diamonds: 8
   recovery-diamonds: 24
   recovery-netherite: 2
   initial-theme-items: 16
   recovery-theme-items: 32
+  preparation-seconds: 150
+  hunt-seconds: 180
+  activation-radius: 40
+  protect-radius: 12
+  trial-type: KILL_PLAYER
+  trial-kills: 2
+
 settings:
   unique-relics: true
   prevent-drop: true
