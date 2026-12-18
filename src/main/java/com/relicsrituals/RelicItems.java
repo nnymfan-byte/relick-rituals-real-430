@@ -34,7 +34,7 @@ public final class RelicItems {
                     .setId(key)
                     .stacksTo(1)
                     .rarity(Rarity.EPIC)
-                    .component(DataComponents.ITEM_MODEL, Identifier.withDefaultNamespace(type.vanillaModel))
+                    .component(DataComponents.ITEM_MODEL, RelicsMod.id(type.key() + "_relic"))
                     .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
             RelicItem item = new RelicItem(props, type);
             Registry.register(BuiltInRegistries.ITEM, key, item);
