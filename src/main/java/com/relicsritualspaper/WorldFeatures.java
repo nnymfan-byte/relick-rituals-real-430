@@ -140,7 +140,7 @@ public final class WorldFeatures implements Listener {
             case INFERNO_CORE -> {
                 for(int dx:new int[]{-3,3}) {
                     w.getBlockAt(x+dx,y+1,z).setType(Material.SOUL_CAMPFIRE);
-                    w.getBlockAt(x+dx,y+2,z).setType(Material.CHAIN);
+                    w.getBlockAt(x+dx,y+2,z).setType(Material.IRON_BARS);
                 }
                 w.getBlockAt(x,y+1,z-3).setType(Material.MAGMA_BLOCK);
                 w.getBlockAt(x,y+1,z+3).setType(Material.MAGMA_BLOCK);
