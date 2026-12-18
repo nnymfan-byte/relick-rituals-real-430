@@ -24,10 +24,12 @@ public final class RelicsRitualsPlugin extends JavaPlugin implements Listener, C
     private NamespacedKey relicKey;
     private final Map<UUID, Map<String, Long>> cooldowns = new HashMap<>();
     private final Map<String, Location> altars = new LinkedHashMap<>();
+    private PaperRitualManager ritualManager;
 
     @Override public void onEnable() {
         saveDefaultConfig();
         relicKey = new NamespacedKey(this, "relic_type");
+        ritualManager = new PaperRitualManager(this);
         Objects.requireNonNull(getCommand("relic")).setExecutor(this);
         Objects.requireNonNull(getCommand("relic")).setTabCompleter(this);
         Objects.requireNonNull(getCommand("relicfx")).setExecutor(this);
@@ -123,7 +125,8 @@ public final class RelicsRitualsPlugin extends JavaPlugin implements Listener, C
                     if (!kind.equals("initial") && !kind.equals("recovery")) return usage(sender, "/relic ritual setup <relic> <initial|recovery>");
                     Block target = p.getTargetBlockExact(6);
                     if (target == null) { sender.sendMessage(ChatColor.RED + "Look at the block that should activate the altar."); return true; }
-                    String id = type.name() + "_" + kind.toUpperCase(); altars.put(id, target.getLocation()); saveAltars();
+                    String id = type.name() + "_" + kind.toUpperCase(); altars.put(id, target.getLocation());
+                    ritualManager.buildAltar(target.getLocation()); saveAltars();
                     sender.sendMessage(ChatColor.GREEN + "Configured " + id + " at " + target.getX() + " " + target.getY() + " " + target.getZ()); return true;
                 }
                 return usage(sender, "/relic ritual setup <relic> <initial|recovery> OR /relic ritual list");
@@ -166,7 +169,14 @@ public final class RelicsRitualsPlugin extends JavaPlugin implements Listener, C
     }
     @EventHandler public void onInteract(PlayerInteractEvent e) {
         if(e.getHand()!=EquipmentSlot.HAND||(e.getAction()!=Action.RIGHT_CLICK_AIR&&e.getAction()!=Action.RIGHT_CLICK_BLOCK))return;
-        Player p=e.getPlayer();RelicType type=relic(p.getInventory().getItemInOffHand());if(type==null)return;
+        Player p=e.getPlayer();
+        if(e.getClickedBlock()!=null){
+            Location clicked=e.getClickedBlock().getLocation();
+            for(var entry:altars.entrySet()) if(entry.getValue().getWorld().equals(clicked.getWorld()) && entry.getValue().getBlockX()==clicked.getBlockX() && entry.getValue().getBlockY()==clicked.getBlockY() && entry.getValue().getBlockZ()==clicked.getBlockZ()){
+                e.setCancelled(true); ritualManager.activate(p,entry.getKey(),entry.getValue()); return;
+            }
+        }
+        RelicType type=relic(p.getInventory().getItemInOffHand());if(type==null)return;
         if(p.isSneaking()){useAbility(p,type,1);e.setCancelled(true);}
     }
     private void useAbility(Player p,RelicType type,int slot) {
@@ -209,7 +219,11 @@ public final class RelicsRitualsPlugin extends JavaPlugin implements Listener, C
     }
 
     @EventHandler public void onDrop(PlayerDropItemEvent e){if(getConfig().getBoolean("settings.prevent-drop",true)&&relic(e.getItemDrop().getItemStack())!=null)e.setCancelled(true);}
-    @EventHandler public void onDeath(PlayerDeathEvent e){e.getDrops().removeIf(item->relic(item)!=null);}
+    @EventHandler public void onDeath(PlayerDeathEvent e){ritualManager.onDeath(e);e.getDrops().removeIf(item->relic(item)!=null);}
+    @EventHandler public void onQuit(PlayerQuitEvent e){ritualManager.onQuit(e.getPlayer());}
+
+    public RelicType relicType(ItemStack item){return relic(item);}
+    public void grantRelic(Player player, RelicType type){player.getInventory().addItem(createRelic(type));}
     @EventHandler public void onPickup(EntityPickupItemEvent e){if(relic(e.getItem().getItemStack())!=null)e.setCancelled(true);}
 
     private void loadAltars() {
