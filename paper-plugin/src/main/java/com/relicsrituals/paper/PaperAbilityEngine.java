@@ -103,7 +103,7 @@ public final class PaperAbilityEngine implements Listener {
                 else{Vector d=eye.getDirection().normalize();for(int i=1;i<=10;i++){Location l=origin.clone().add(d.clone().multiply(i));w.spawnParticle(Particle.FLAME,l,18,.35,.3,.35,.02);for(LivingEntity e:around(l,1,p))e.setFireTicks(60);}p.setVelocity(d.multiply(1.8).setY(Math.max(.3,d.getY()+.35)));p.setFallDistance(0);}
             }
             case ECHO -> {
-                if(slot==0){LivingEntity e=target(p,25);if(e==null)return false;e.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS,600,0));e.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,600,0));e.sendMessage(ChatColor.DARK_GRAY+"[Echo] Silence : ton environnement sonore est perturbé.");}
+                if(slot==0){LivingEntity e=target(p,25);if(e==null)return false;e.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS,600,0));e.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,600,0));if(e instanceof Player victim)victim.sendMessage(ChatColor.DARK_GRAY+"[Echo] Silence : ton environnement sonore est perturbé.");}
                 else{for(LivingEntity e:around(origin,10,p)){Vector v=e.getLocation().toVector().subtract(origin.toVector());if(v.lengthSquared()>0)e.setVelocity(v.normalize().multiply(2.3).setY(.9));}w.spawnParticle(Particle.SONIC_BOOM,origin.clone().add(0,1,0),1);w.playSound(origin,Sound.ENTITY_WARDEN_SONIC_BOOM,1,1);}
             }
             case AEGIS -> {
