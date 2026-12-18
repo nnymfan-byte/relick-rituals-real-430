@@ -37,7 +37,7 @@ public final class RelicManager {
             RelicType current=owned(player);
             if(current!=null){player.sendMessage("§cYou already own "+current.color()+current.displayName()+"§c.");return false;}
         }
-        ItemStack relic=items.create(type,player.getUniqueId());
+        ItemStack relic=items.create(type,player.getUniqueId(),player.getGameMode()==GameMode.CREATIVE);
         Map<Integer,ItemStack> leftovers=player.getInventory().addItem(relic);
         if(!leftovers.isEmpty()){
             player.sendMessage("§cYour inventory is full. Make space before claiming this relic.");
@@ -59,6 +59,7 @@ public final class RelicManager {
         RelicType stored=RelicType.fromId(database.getRelic(uuid));
         if(stored!=null){owners.put(uuid,stored);return stored;}
         for(ItemStack item:player.getInventory().getContents()){
+            if(items.isCreativeTest(item))continue;
             RelicType found=items.getType(item);
             if(found!=null){
                 UUID itemOwner=items.getOwner(item);
@@ -79,6 +80,14 @@ public final class RelicManager {
 
     public void reconcile(Player player){
         if(player.getGameMode()==GameMode.CREATIVE)return;
+        for(int slot=0;slot<player.getInventory().getSize();slot++){
+            ItemStack item=player.getInventory().getItem(slot);
+            if(items.isCreativeTest(item))player.getInventory().setItem(slot,null);
+        }
+        for(int slot=0;slot<player.getEnderChest().getSize();slot++){
+            ItemStack item=player.getEnderChest().getItem(slot);
+            if(items.isCreativeTest(item))player.getEnderChest().setItem(slot,null);
+        }
         UUID uuid=player.getUniqueId();
         RelicType keep=owned(player);
         boolean kept=false;
