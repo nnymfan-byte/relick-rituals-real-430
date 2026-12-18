@@ -24,12 +24,12 @@ public final class RelicsRitualsPlugin extends JavaPlugin implements Listener, C
     private NamespacedKey relicKey;
     private final Map<UUID, Map<String, Long>> cooldowns = new HashMap<>();
     private final Map<String, Location> altars = new LinkedHashMap<>();
-    private PaperRitualManager ritualManager;
+    private PaperRitualManager ritualManager;\n    private PaperAbilityEngine abilityEngine;
 
     @Override public void onEnable() {
         saveDefaultConfig();
         relicKey = new NamespacedKey(this, "relic_type");
-        ritualManager = new PaperRitualManager(this);
+        ritualManager = new PaperRitualManager(this);\n        abilityEngine = new PaperAbilityEngine(this);\n        getServer().getPluginManager().registerEvents(abilityEngine, this);
         Objects.requireNonNull(getCommand("relic")).setExecutor(this);
         Objects.requireNonNull(getCommand("relic")).setTabCompleter(this);
         Objects.requireNonNull(getCommand("relicfx")).setExecutor(this);
@@ -179,41 +179,9 @@ public final class RelicsRitualsPlugin extends JavaPlugin implements Listener, C
         RelicType type=relic(p.getInventory().getItemInOffHand());if(type==null)return;
         if(p.isSneaking()){useAbility(p,type,1);e.setCancelled(true);}
     }
-    private void useAbility(Player p,RelicType type,int slot) {
-        String id=type.name()+"_"+slot;long now=System.currentTimeMillis();
-        Map<String,Long> map=cooldowns.computeIfAbsent(p.getUniqueId(),k->new HashMap<>());
-        long ready=map.getOrDefault(id,0L);
-        if(now<ready){p.sendActionBar(ChatColor.RED+"Cooldown: "+String.format(Locale.US,"%.1f",(ready-now)/1000.0)+"s");return;}
-        if(executeAbility(p,type,slot)){map.put(id,now+(long)(getConfig().getDouble("abilities.cooldown-seconds",10)*1000));p.sendActionBar(ChatColor.LIGHT_PURPLE+abilityLabel(type,slot)+"!");}
-    }
-    private String abilityLabel(RelicType t,int slot){String[] pair=abilityNames(t).split(" / ");return pair[Math.min(slot,pair.length-1)];}
+    private void useAbility(Player p,RelicType type,int slot) { abilityEngine.cast(p,type,slot); }\n    private String abilityLabel(RelicType t,int slot){String[] pair=abilityNames(t).split(" / ");return pair[Math.min(slot,pair.length-1)];}
 
-    private boolean executeAbility(Player p,RelicType t,int slot) {
-        World w=p.getWorld();Location at=p.getLocation();Location center=at.clone().add(0,1,0);
-        double range=getConfig().getDouble("abilities.range",20);
-        List<LivingEntity> nearby=w.getNearbyEntities(at,range,range,range).stream().filter(e->e instanceof LivingEntity&&e!=p).map(e->(LivingEntity)e).toList();
-        switch(t) {
-            case VOID -> {
-                if(slot==0){Vector v=p.getLocation().getDirection().normalize().multiply(1.8);v.setY(Math.max(v.getY(),.15));p.setVelocity(v);p.setFallDistance(0);w.spawnParticle(Particle.PORTAL,center,35,.4,.4,.4,.1);}
-                else {Block b=p.getTargetBlockExact((int)range);if(b==null)return false;Location dest=b.getLocation().add(.5,1,.5);if(!dest.getBlock().isPassable()||!dest.clone().add(0,1,0).getBlock().isPassable())return false;p.teleport(dest);p.setFallDistance(0);w.spawnParticle(Particle.REVERSE_PORTAL,center,25,.4,.4,.4,.1);}
-            }
-            case STORM -> {
-                if(slot==0){Block b=p.getTargetBlockExact((int)range);if(b==null)return false;w.strikeLightningEffect(b.getLocation().add(.5,0,.5));for(Entity e:w.getNearbyEntities(b.getLocation(),2,2,2))if(e instanceof LivingEntity le&&le!=p)le.damage(5,p);}
-                else {for(LivingEntity e:nearby){e.damage(4,p);Vector v=e.getLocation().toVector().subtract(at.toVector());if(v.lengthSquared()>0)e.setVelocity(v.normalize().multiply(1.4).setY(.4));}w.spawnParticle(Particle.ELECTRIC_SPARK,center,60,2,1,2,.1);}
-            }
-            case BLOOD -> {if(slot==0){LivingEntity target=target(p,range);if(target==null)return false;target.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING,500,0));target.damage(1,p);}else{p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH,240,1));p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED,240,0));}}
-            case GRAVITY -> {for(LivingEntity e:nearby){Vector d=at.toVector().subtract(e.getLocation().toVector());if(d.lengthSquared()==0)continue;d.normalize();if(slot==1)d.multiply(-1);e.setVelocity(d.multiply(slot==0?1.1:1.5).setY(.25));}w.spawnParticle(Particle.END_ROD,center,50,2,2,2,.1);}
-            case PHANTOM -> {if(slot==0){ArmorStand clone=w.spawn(at,ArmorStand.class,as->{as.setVisible(false);as.setCustomName(ChatColor.DARK_AQUA+p.getName()+"'s Phantom");as.setCustomNameVisible(true);as.setGravity(false);as.setInvulnerable(true);as.setMarker(true);as.addScoreboardTag("relics_phantom");});Bukkit.getScheduler().runTaskLater(this,clone::remove,100L);}else{p.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY,120,0));p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED,120,1));}}
-            case FROST -> {if(slot==0){LivingEntity target=target(p,range);if(target==null)return false;target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,100,5));w.spawnParticle(Particle.SNOWFLAKE,target.getLocation().add(0,1,0),35,.5,.5,.5);}else{Block b=p.getTargetBlockExact(5);if(b==null)return false;Location c=b.getLocation();for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){Block f=c.clone().add(x,0,z).getBlock();if(f.isPassable())f.setType(Material.ICE);}Bukkit.getScheduler().runTaskLater(this,()->{for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){Block f=c.clone().add(x,0,z).getBlock();if(f.getType()==Material.ICE)f.setType(Material.AIR);}},160L);}}
-            case EMBER -> {if(slot==0){for(LivingEntity e:nearby)if(e.getLocation().distance(at)<5){e.setFireTicks(80);e.damage(4,p);}w.spawnParticle(Particle.FLAME,center,60,2,1,2,.04);}else{for(int i=1;i<=4;i++){Location point=at.clone().add(p.getLocation().getDirection().multiply(i));Block b=point.getBlock();if(b.isPassable())b.setType(Material.FIRE);}}}
-            case ECHO -> {if(slot==0){for(LivingEntity e:nearby)if(e.getLocation().distance(at)<6){e.damage(3,p);Vector v=e.getLocation().toVector().subtract(at.toVector());if(v.lengthSquared()>0)e.setVelocity(v.normalize().multiply(1.5).setY(.5));}w.playSound(at,Sound.ENTITY_WARDEN_SONIC_BOOM,1,1);}else{for(LivingEntity e:nearby)e.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING,120,0));w.spawnParticle(Particle.SCULK_SOUL,center,45,range/3,2,range/3);}}
-            case AEGIS -> {if(slot==0){p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE,160,2));p.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION,160,2));}else{p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE,60,3));for(LivingEntity e:nearby)if(e.getLocation().distance(at)<3)e.damage(3,p);}}
-            case NATURE -> {if(slot==0){LivingEntity e=target(p,range);if(e==null)return false;e.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,100,4));e.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING,100,0));}else{LivingEntity e=target(p,range);if(e==null)return false;e.damage(4,p);e.setVelocity(p.getLocation().getDirection().multiply(1.2));}}
-            case TIME -> {if(slot==0){for(LivingEntity e:nearby)e.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,80,8));p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED,80,1));}else{Vector v=p.getLocation().getDirection().multiply(2.2);v.setY(Math.max(v.getY(),.2));p.setVelocity(v);p.setFallDistance(0);}}
-        }
-        w.playSound(at,Sound.ENTITY_ENDERMAN_TELEPORT,.7f,1.2f);return true;
-    }
-    private LivingEntity target(Player p,double range) {
+    private boolean executeAbility(Player p,RelicType t,int slot) { return abilityEngine.cast(p,t,slot); }\n    private LivingEntity target(Player p,double range) {
         RayTraceResult result=p.getWorld().rayTraceEntities(p.getEyeLocation(),p.getLocation().getDirection(),range,.8,e->e instanceof LivingEntity&&e!=p);
         return result!=null&&result.getHitEntity() instanceof LivingEntity le?le:null;
     }
