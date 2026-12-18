@@ -1,32 +1,33 @@
-# Relics & Rituals — full mod (Fabric 1.21.11, Mojang mappings, Java 21)
+# Relics & Rituals — Paper plugin
 
-All phases are in this project. Players MUST install the mod client-side (keybinds + /settings).
+This branch is the Paper 1.21.11 server-plugin port of the earlier Fabric project. Players do not need a client mod.
 
-## Run on Mac
-1. `brew install --cask temurin@21`
-2. Open this folder in IntelliJ IDEA (Gradle project), or use the Terminal:
-3. `./gradlew runClient`   (client test)   /   `./gradlew runServer`  (dedicated server, accept eula in run/eula.txt)
-4. `./gradlew build` -> `build/libs/relics-rituals-0.1.0.jar` (put the same jar on server and clients, with Fabric API)
+## Requirements
+- Minecraft server: Paper 1.21.11
+- Java: 21
+- Gradle: 8.14.3
 
-## Quick test (as admin / op)
-- `/relic test @s void` then put the Relic in your OFFHAND, press **R** (primary) / **G** (secondary)
-- `/relic give <player> time`, `/relic cooldown reset <player>`, `/relic list`
-- `/settings` (client) opens the settings screen
+## Build
+Run `gradle clean build` from the project root. The plugin JAR is created in `build/libs/`. Put it in the server's `plugins/` folder and restart Paper.
 
-## Set up Rituals
-1. Stand where you want an altar, look in the direction you want, run: `/relic ritual setup void initial`
-   (builds the altar 4 blocks in front of you and saves it in config/relics/rituals.json). Repeat for each relic / `recovery`.
-2. A player right-clicks the lodestone with the materials in their inventory -> preparation countdown -> Hunt.
-3. Test without materials: `/relic ritual start <player> <relic>`; stop with `/relic ritual cancel`.
+## Current implementation
+- Eight relic item definitions with persistent internal IDs.
+- Two server-side ability activations per relic.
+- Configurable ability cooldowns and core values.
+- Basic relic ownership persistence in players.yml.
+- Basic one-relic checks for Survival/Adventure players.
+- Creative-mode exception.
+- Player commands: /relics help, list, info.
+- Admin commands: /relics give and /relics reload.
 
-## Config (config/relics/)
-relics.json, abilities.json, cooldowns.json, rituals.json, trials.json, discord.json (webhookUrl), settings.json.
-`/relic reload` re-reads them.
+## Development status
+This is the first Paper port foundation. Natural structure generation, recovery-safe one-relic enforcement across every storage edge case, SQLite, ritual progression and all eight complete Trial experiences are not yet implemented. These must be added and tested before calling the plugin feature-complete.
 
-## Notes / known limits
-- Default keys are R and G (F is Minecraft's swap-hands key). Change in Options > Controls or /settings.
-- Vanish uses the invisibility effect: worn armor stays visible.
-- Root Trap / Time Stop use extreme Slowness: targets cannot walk but can still hop in place.
-- Ice walls / clones are cleaned on server stop; if the server crashes they are cleaned up on next load (clones) or remain (ice).
-- Ritual state is not resumed after a restart: an active Ritual is cancelled and materials are refunded.
-- Not compiled against Minecraft in my environment: build errors may need small fixes.
+## Commands
+- `/relics help`
+- `/relics list`
+- `/relics info`
+- `/relics give <player> <relic_id>` (relics.admin)
+- `/relics reload` (relics.admin)
+
+Relic IDs: inferno_core, tidal_heart, storm_sigil, earthen_heart, frost_crown, shadow_essence, celestial_light, natures_soul.
