@@ -150,7 +150,7 @@ public final class WorldFeatures implements Listener {
                     case 3 -> "The memory has four beats. Repeat this pattern at the rune stones: "+sequenceText(memorySequenceFor(type))+".";
                     default -> "The rune order is written in the old cycle: "+sequenceText(sequenceFor(type))+".";
                 };
-                book.addPage("The "+type.displayName()+" shrine remembers an old ritual.\n\n"+clueText+"\n\nComplete the Trial before the timer expires.");
+                book.addPage("The "+type.displayName()+" shrine remembers an old ritual.\n\n"+clueText+"\n\nA hollow note echoes below the floor. Search for a concealed hatch and the buried offering chamber. Complete the Trial before the timer expires.");
                 clue.setItemMeta(book);
             }
             chest.getBlockInventory().addItem(clue);
