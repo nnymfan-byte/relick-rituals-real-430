@@ -1,7 +1,7 @@
 name: Build Paper plugin
 on:
   push:
-    branches: [paper-plugin-1.21.11]
+    branches: [paper-plugin-1.21.11, paper-plugin-clean]
     paths:
       - 'paper-plugin/**'
       - '.github/workflows/paper-build.yml'
