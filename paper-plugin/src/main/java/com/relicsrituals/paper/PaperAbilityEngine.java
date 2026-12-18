@@ -10,12 +10,14 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.potion.*;
 import org.bukkit.scheduler.BukkitRunnable;
-import org.bukkit.util.*;\nimport org.bukkit.util.Vector;
+import org.bukkit.util.*;
+import org.bukkit.util.Vector;
 import java.util.*;
 
 public final class PaperAbilityEngine implements Listener {
     private final RelicsRitualsPlugin plugin;
-    private final Map<UUID,Integer> bloodHits = new HashMap<>();\n    private final Map<UUID,Long> bloodDrainEnds = new HashMap<>();
+    private final Map<UUID,Integer> bloodHits = new HashMap<>();
+    private final Map<UUID,Long> bloodDrainEnds = new HashMap<>();
     private final Map<UUID,Double> bloodCaps = new HashMap<>();
     private final Map<UUID,Long> bloodCapEnds = new HashMap<>();
     private final Map<UUID,Map<String,Long>> cooldowns = new HashMap<>();
@@ -130,7 +132,8 @@ public final class PaperAbilityEngine implements Listener {
     @EventHandler(ignoreCancelled=true) public void onBloodRegen(EntityRegainHealthEvent e){
         UUID id=e.getEntity().getUniqueId();Long until=bloodCapEnds.get(id);Double cap=bloodCaps.get(id);
         if(until==null||cap==null)return;if(System.currentTimeMillis()>until){bloodCapEnds.remove(id);bloodCaps.remove(id);return;}
-        if(!(e.getEntity() instanceof LivingEntity living))return;\n        if(living.getHealth()+e.getAmount()>cap)e.setAmount(Math.max(0,cap-living.getHealth()));
+        if(!(e.getEntity() instanceof LivingEntity living))return;
+        if(living.getHealth()+e.getAmount()>cap)e.setAmount(Math.max(0,cap-living.getHealth()));
     }
     @EventHandler public void onMove(PlayerMoveEvent e){
         Long until=bloodCapEnds.get(e.getPlayer().getUniqueId());if(until!=null&&System.currentTimeMillis()>until){bloodCapEnds.remove(e.getPlayer().getUniqueId());bloodCaps.remove(e.getPlayer().getUniqueId());}
