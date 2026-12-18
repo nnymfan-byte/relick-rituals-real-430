@@ -142,12 +142,12 @@ public final class WorldFeatures implements Listener {
             if(clue.getItemMeta() instanceof BookMeta book) {
                 book.setTitle(type.displayName()+" Chronicle");
                 book.setAuthor("The First Keepers");
-                String clue=type.ordinal()%3==1
+                String clueText=type.ordinal()%3==1
                     ? "The shrine's highest golden stone marks the end of the ascent. Reach it without leaving the sanctuary."
                     : type.ordinal()%3==2
                         ? "The three runes speak in reverse. Read the ancient cycle backwards, beginning with its final mark."
                         : "The first rune is "+sequenceName(sequenceFor(type)[0])+". The other two follow in the ancient cycle.";
-                book.addPage("The "+type.displayName()+" shrine remembers an old ritual.\n\n"+clue+"\n\nComplete the Trial before the timer expires.");
+                book.addPage("The "+type.displayName()+" shrine remembers an old ritual.\n\n"+clueText+"\n\nComplete the Trial before the timer expires.");
                 clue.setItemMeta(book);
             }
             chest.getBlockInventory().addItem(clue);
