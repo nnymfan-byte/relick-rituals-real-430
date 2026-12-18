@@ -20,6 +20,7 @@ public final class RelicItems {
         ItemMeta meta=item.getItemMeta();
         if(meta==null) return item;
         meta.setDisplayName(type.color()+"✦ "+type.displayName());
+        meta.setMaxStackSize(1);
         meta.setLore(List.of("§8Ancient elemental artifact","§7"+description(type),"§8",
             "§6◆ Primary: §f"+type.primaryAbility(),
             "§b◆ Sneak + Right-click: §f"+type.secondaryAbility(),
