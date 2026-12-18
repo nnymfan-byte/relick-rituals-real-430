@@ -38,5 +38,6 @@ processResources {
     filteringCharset = 'UTF-8'
     filesMatching('plugin.yml') { expand(version: project.version) }
 }
+tasks.jar { archiveClassifier.set('plain') }
 shadowJar { archiveClassifier.set('') }
 
