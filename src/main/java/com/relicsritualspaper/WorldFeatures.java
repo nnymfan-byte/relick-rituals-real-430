@@ -305,7 +305,7 @@ public final class WorldFeatures implements Listener {
         TrialRun run=trials.get(e.getPlayer().getUniqueId());
         if(run==null||run.mode!=TrialMode.PARKOUR||run.target==null)return;
         Block standing=e.getTo().getBlock().getRelative(BlockFace.DOWN);
-        if(standing.getType()==Material.GOLD_BLOCK&&standing.getLocation().equals(run.target.getBlock().getLocation()))complete(e.getPlayer(),run);
+        if(e.getPlayer().getGameMode()!=GameMode.CREATIVE&&e.getPlayer().isOnGround()&&e.getFrom().distanceSquared(run.target.clone().add(0,1,0))<16&&standing.getType()==Material.GOLD_BLOCK&&standing.getLocation().equals(run.target.getBlock().getLocation()))complete(e.getPlayer(),run);
     }
 
     @EventHandler public void onQuit(PlayerQuitEvent e) {
