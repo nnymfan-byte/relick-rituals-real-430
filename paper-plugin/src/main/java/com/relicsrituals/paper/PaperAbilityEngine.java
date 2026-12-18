@@ -42,7 +42,7 @@ public final class PaperAbilityEngine implements Listener {
         long ready=cooldowns.computeIfAbsent(p.getUniqueId(),k->new HashMap<>()).getOrDefault(id,0L);
         if(now<ready){p.sendActionBar(ChatColor.RED+"Cooldown : "+((ready-now+999)/1000)+"s");return false;}
         boolean ok=execute(p,t,slot);
-        if(ok){cooldowns.get(p.getUniqueId()).put(id,now+cooldown(t,slot)*1000L);p.sendActionBar(ChatColor.LIGHT_PURPLE+(slot==0?"R":"Z")+" — "+t.display);}
+        if(ok){cooldowns.get(p.getUniqueId()).put(id,now+cooldown(t,slot)*1000L);RelicCastAnimations.play(plugin,p,t,slot);p.sendActionBar(ChatColor.LIGHT_PURPLE+(slot==0?"R":"Z")+" — "+t.display);}
         return ok;
     }
     private LivingEntity target(Player p,double range){
