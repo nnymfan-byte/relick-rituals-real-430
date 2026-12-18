@@ -1,6 +1,6 @@
 name: RelicsAndRituals
 version: '${version}'
-main: com.relicsrituals.RelicsPlugin
+main: com.relicsritualspaper.RelicsPlugin
 api-version: '1.21'
 author: nymfan-byte
 description: Exploration-based elemental RPG with relics, rituals and trials.
