@@ -10,12 +10,14 @@ import java.util.List;
 import java.util.UUID;
 
 public final class RelicItems {
-    private final NamespacedKey relicKey, ownerKey;
+    private final NamespacedKey relicKey, ownerKey, creativeTestKey;
     public RelicItems(RelicsPlugin plugin) {
         relicKey=new NamespacedKey(plugin,"relic_id");
         ownerKey=new NamespacedKey(plugin,"relic_owner");
+        creativeTestKey=new NamespacedKey(plugin,"creative_test_relic");
     }
-    public ItemStack create(RelicType type, UUID owner) {
+    public ItemStack create(RelicType type, UUID owner) { return create(type, owner, false); }
+    public ItemStack create(RelicType type, UUID owner, boolean creativeTest) {
         ItemStack item=new ItemStack(type.material());
         ItemMeta meta=item.getItemMeta();
         if(meta==null) return item;
@@ -30,6 +32,7 @@ public final class RelicItems {
         meta.setCustomModelData(1000+type.ordinal());
         meta.getPersistentDataContainer().set(relicKey,PersistentDataType.STRING,type.id());
         if(owner!=null) meta.getPersistentDataContainer().set(ownerKey,PersistentDataType.STRING,owner.toString());
+        if(creativeTest) meta.getPersistentDataContainer().set(creativeTestKey,PersistentDataType.BYTE,(byte)1);
         item.setItemMeta(meta);
         return item;
     }
@@ -59,4 +62,5 @@ public final class RelicItems {
         try{return UUID.fromString(value);}catch(IllegalArgumentException ignored){return null;}
     }
     public boolean isRelic(ItemStack item){return getType(item)!=null;}
+    public boolean isCreativeTest(ItemStack item){return item!=null&&item.hasItemMeta()&&item.getItemMeta().getPersistentDataContainer().has(creativeTestKey,PersistentDataType.BYTE);}
 }
