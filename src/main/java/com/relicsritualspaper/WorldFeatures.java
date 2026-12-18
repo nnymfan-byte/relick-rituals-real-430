@@ -2,6 +2,7 @@ package com.relicsritualspaper;
 
 import org.bukkit.*;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.Biome;
 import org.bukkit.block.Chest;
 import org.bukkit.block.Container;
@@ -11,6 +12,8 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BookMeta;
@@ -122,6 +125,11 @@ public final class WorldFeatures implements Listener {
             w.getBlockAt(x+corner[0],y+3,z+corner[1]).setType(p[2]);
         }
         decorateShrine(w,x,y,z,type,p,random);
+        if(type.ordinal()%3==1) {
+            w.getBlockAt(x-1,y+1,z-1).setType(p[1]);
+            w.getBlockAt(x-2,y+2,z-2).setType(p[1]);
+            w.getBlockAt(x-3,y+3,z-3).setType(Material.GOLD_BLOCK);
+        }
         w.getBlockAt(x,y,z).setType(Material.LODESTONE);
         w.getBlockAt(x-2,y,z).setType(RUNES[0]);
         w.getBlockAt(x+2,y,z).setType(RUNES[1]);
@@ -134,7 +142,12 @@ public final class WorldFeatures implements Listener {
             if(clue.getItemMeta() instanceof BookMeta book) {
                 book.setTitle(type.displayName()+" Chronicle");
                 book.setAuthor("The First Keepers");
-                book.addPage("The "+type.displayName()+" shrine remembers an old ritual.\n\nThe first rune is "+sequenceName(sequenceFor(type)[0])+". The other two follow in the ancient cycle. Touch each rune in order before the Trial expires.");
+                String clue=type.ordinal()%3==1
+                    ? "The shrine's highest golden stone marks the end of the ascent. Reach it without leaving the sanctuary."
+                    : type.ordinal()%3==2
+                        ? "The three runes speak in reverse. Read the ancient cycle backwards, beginning with its final mark."
+                        : "The first rune is "+sequenceName(sequenceFor(type)[0])+". The other two follow in the ancient cycle.";
+                book.addPage("The "+type.displayName()+" shrine remembers an old ritual.\n\n"+clue+"\n\nComplete the Trial before the timer expires.");
                 clue.setItemMeta(book);
             }
             chest.getBlockInventory().addItem(clue);
@@ -246,10 +259,22 @@ public final class WorldFeatures implements Listener {
         int needed=plugin.getConfig().getInt("rituals.ingredient-count",4);
         if(count(p,ingredient)<needed) {p.sendMessage("§cThe altar requires "+needed+" "+ingredient.name().toLowerCase().replace('_',' ')+". Search the shrine chest and nearby world for offerings.");return;}
         remove(p,ingredient,needed);
-        TrialRun run=new TrialRun(s,sequenceFor(s.type));
+        TrialMode mode=s.type.ordinal()%3==1?TrialMode.PARKOUR:(s.type.ordinal()%3==2?TrialMode.ECHO:TrialMode.RUNES);
+        int[] sequence=sequenceFor(s.type);
+        if(mode==TrialMode.ECHO){int[] reversed={sequence[2],sequence[1],sequence[0]};sequence=reversed;}
+        Location target=mode==TrialMode.PARKOUR?s.location.clone().add(-3,3,-3):null;
+        TrialRun run=new TrialRun(s,mode,sequence,target);
         trials.put(p.getUniqueId(),run);
-        p.sendTitle("§6RITUAL AWAKENED","§7Touch the three runes in the shown order",10,50,10);
-        p.sendMessage("§eThe first rune is §f"+sequenceName(run.sequence[0])+"§e. Follow the ancient cycle!");
+        if(mode==TrialMode.PARKOUR){
+            p.sendTitle("§6ASCENT TRIAL","§7Reach the golden summit",10,50,10);
+            p.sendMessage("§eClimb the ancient steps and touch the golden summit.");
+        }else if(mode==TrialMode.ECHO){
+            p.sendTitle("§6ECHO TRIAL","§7The rune cycle runs backwards",10,50,10);
+            p.sendMessage("§eRead the ancient cycle backwards. First: §f"+sequenceName(run.sequence[0]));
+        }else{
+            p.sendTitle("§6RUNE TRIAL","§7Touch the three runes in order",10,50,10);
+            p.sendMessage("§eThe first rune is §f"+sequenceName(run.sequence[0])+"§e. Follow the ancient cycle!");
+        }
         p.playSound(p.getLocation(),Sound.BLOCK_BEACON_ACTIVATE,1,1);
         run.timeout=plugin.getServer().getScheduler().runTaskLater(plugin,()->{
             if(trials.remove(p.getUniqueId())!=null) p.sendMessage("§cThe Trial timed out. The offering was consumed.");
@@ -264,7 +289,7 @@ public final class WorldFeatures implements Listener {
 
     private void progress(Player p,Shrine s,Block b) {
         TrialRun run=trials.get(p.getUniqueId());
-        if(run==null||!run.shrine.key.equals(s.key)) return;
+        if(run==null||!run.shrine.key.equals(s.key)||run.mode==TrialMode.PARKOUR) return;
         int rune=b.getType()==RUNES[0]?0:b.getType()==RUNES[1]?1:2;
         if(rune!=run.sequence[run.progress]) {
             run.progress=0;p.sendMessage("§cWrong rune. The sequence has reset.");
@@ -272,13 +297,29 @@ public final class WorldFeatures implements Listener {
         }
         run.progress++;p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_CHIME,1,1.2f);
         p.sendActionBar("§6Trial: §f"+run.progress+"/3 runes");
-        if(run.progress>=3) {
-            trials.remove(p.getUniqueId());run.timeout.cancel();
-            relics.give(p,s.type);
-            p.sendTitle("§aRELIC CLAIMED",s.type.color()+s.type.displayName(),10,70,20);
-            p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING,p.getLocation().add(0,1,0),80,1,1,1,.2);
-            p.playSound(p.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,1,1);
-        }
+        if(run.progress>=3) complete(p,run);
+    }
+
+    @EventHandler public void onMove(PlayerMoveEvent e) {
+        if(e.getTo()==null||(e.getFrom().getBlockX()==e.getTo().getBlockX()&&e.getFrom().getBlockY()==e.getTo().getBlockY()&&e.getFrom().getBlockZ()==e.getTo().getBlockZ()))return;
+        TrialRun run=trials.get(e.getPlayer().getUniqueId());
+        if(run==null||run.mode!=TrialMode.PARKOUR||run.target==null)return;
+        Block standing=e.getTo().getBlock().getRelative(BlockFace.DOWN);
+        if(standing.getType()==Material.GOLD_BLOCK&&standing.getLocation().equals(run.target.getBlock().getLocation()))complete(e.getPlayer(),run);
+    }
+
+    @EventHandler public void onQuit(PlayerQuitEvent e) {
+        TrialRun run=trials.remove(e.getPlayer().getUniqueId());
+        if(run!=null&&run.timeout!=null)run.timeout.cancel();
+    }
+
+    private void complete(Player p,TrialRun run) {
+        trials.remove(p.getUniqueId());
+        if(run.timeout!=null)run.timeout.cancel();
+        if(!relics.give(p,run.shrine.type))return;
+        p.sendTitle("§aRELIC CLAIMED",run.shrine.type.color()+run.shrine.type.displayName(),10,70,20);
+        p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING,p.getLocation().add(0,1,0),80,1,1,1,.2);
+        p.playSound(p.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,1,1);
     }
 
     @EventHandler public void onBreak(BlockBreakEvent e) {
@@ -301,9 +342,9 @@ public final class WorldFeatures implements Listener {
         final String key;final RelicType type;final Location location;
         Shrine(String key,RelicType type,Location location){this.key=key;this.type=type;this.location=location;}
     }
+    private enum TrialMode { RUNES, PARKOUR, ECHO }
     private static final class TrialRun {
-        final Shrine shrine;final int[] sequence;int progress=0;BukkitTask timeout;
-        TrialRun(Shrine shrine,int[] sequence){this.shrine=shrine;this.sequence=sequence;}
-        String sequenceText(){return Arrays.stream(sequence).mapToObj(i->i==0?"AMETHYST":i==1?"VOID":"LIGHT").reduce((a,b)->a+" → "+b).orElse("");}
+        final Shrine shrine;final TrialMode mode;final int[] sequence;final Location target;int progress=0;BukkitTask timeout;
+        TrialRun(Shrine shrine,TrialMode mode,int[] sequence,Location target){this.shrine=shrine;this.mode=mode;this.sequence=sequence;this.target=target;}
     }
 }
