@@ -132,7 +132,7 @@ public final class PaperRitualManager {
         Bukkit.broadcastMessage(ChatColor.GOLD+p.getName()+" tente d'obtenir "+relic.display+" à "+altar.getBlockX()+" "+altar.getBlockY()+" "+altar.getBlockZ()+". Préparation : "+prep+" secondes.");
         sendObjectives(s);
         p.getWorld().playSound(altar,Sound.ENTITY_ENDER_DRAGON_GROWL,1f,.8f);
-        Bukkit.getScheduler().runTaskTimer(plugin,task->tick(task,s,hunt),20L,20L);
+        Bukkit.getScheduler().runTaskTimer(plugin,()->tick(s,hunt),20L,20L);
     }
     private void sendObjectives(Session s) {
         for(var entry:s.objectives.entrySet()) {
@@ -146,14 +146,14 @@ public final class PaperRitualManager {
             p.sendMessage(ChatColor.RED+msg);
         }
     }
-    private void tick(BukkitTask task,Session s,int huntSeconds) {
-        if(active!=s){task.cancel();return;}
+    private void tick(Session s,int huntSeconds) {
+        if(active!=s)return;
         Player init=Bukkit.getPlayer(s.initiator);
-        if(init==null){end(false,"L'initiateur a quitté le serveur.");task.cancel();return;}
+        if(init==null){end(false,"L'initiateur a quitté le serveur.");return;}
         long now=System.currentTimeMillis();
         if(s.phase==Phase.PREPARATION) {
             double protect=plugin.getConfig().getDouble("rituals.protect-radius",12);
-            if(init.getLocation().distanceSquared(s.altar)>protect*protect){end(false,"L'initiateur a quitté la zone de préparation.");task.cancel();return;}
+            if(init.getLocation().distanceSquared(s.altar)>protect*protect){end(false,"L'initiateur a quitté la zone de préparation.");return;}
             long left=Math.max(0,(s.prepEnd-now+999)/1000);
             init.sendActionBar(ChatColor.LIGHT_PURPLE+"Préparation du Ritual : "+left+"s");
             if(left==0) {
@@ -166,7 +166,7 @@ public final class PaperRitualManager {
             long left=Math.max(0,(s.huntEnd-now+999)/1000);
             init.sendActionBar(ChatColor.RED+"Ritual Hunt : "+left+"s");
             for(UUID id:s.hunters){Player h=Bukkit.getPlayer(id);if(h!=null)h.sendActionBar(ChatColor.RED+"Ritual Hunt : "+left+"s");}
-            if(left==0){if(s.objective.equals("SURVIVE"))end(true,null);else end(false,"Le temps est écoulé.");task.cancel();}
+            if(left==0){if(s.objective.equals("SURVIVE"))end(true,null);else end(false,"Le temps est écoulé.");}
         }
     }
 
