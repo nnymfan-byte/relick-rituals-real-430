@@ -75,7 +75,9 @@ public final class WorldFeatures implements Listener {
         RelicType type=chooseRelic(biome,random);
         if(type==null) return;
         int y=c.getWorld().getHighestBlockYAt(x,z);
-        if(y<plugin.getConfig().getInt("structures.minimum-y",45) || y>plugin.getConfig().getInt("structures.maximum-y",190)) return;
+        int minimumY=plugin.getConfig().getInt("structures.minimum-y",45);
+        while(y>minimumY && c.getWorld().getBlockAt(x,y-1,z).isLiquid()) y--;
+        if(y<minimumY || y>plugin.getConfig().getInt("structures.maximum-y",190)) return;
         Block ground=c.getWorld().getBlockAt(x,y-1,z);
         if(!ground.getType().isSolid() || ground.isLiquid()) return;
         Location origin=new Location(c.getWorld(),x,y,z);
