@@ -10,6 +10,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -18,6 +19,12 @@ public final class RelicListener implements Listener {
     private final RelicsPlugin plugin;private final RelicItems items;private final RelicManager relics;private final AbilityManager abilities;
     public RelicListener(RelicsPlugin plugin,RelicItems items,RelicManager relics,AbilityManager abilities){this.plugin=plugin;this.items=items;this.relics=relics;this.abilities=abilities;}
     @EventHandler public void onJoin(PlayerJoinEvent e){relics.reconcile(e.getPlayer());}
+    @EventHandler public void onDrop(PlayerDropItemEvent e){
+        if(items.isRelic(e.getItemDrop().getItemStack())) {
+            e.setCancelled(true);
+            e.getPlayer().sendMessage("§cYou cannot drop your bound relic.");
+        }
+    }
     @EventHandler public void onMode(PlayerGameModeChangeEvent e){
         if(e.getNewGameMode()!=GameMode.CREATIVE)plugin.getServer().getScheduler().runTask(plugin,()->relics.reconcile(e.getPlayer()));
     }
@@ -37,7 +44,8 @@ public final class RelicListener implements Listener {
         if(!(e.getWhoClicked() instanceof Player p)||p.getGameMode()==GameMode.CREATIVE)return;
         ItemStack cursor=e.getCursor(),clicked=e.getCurrentItem();
         boolean top=e.getClickedInventory()!=null&&e.getClickedInventory()!=p.getInventory();
-        if(top&&(items.isRelic(cursor)||(e.isShiftClick()&&items.isRelic(clicked)))){
+        boolean hotbarRelic=e.getHotbarButton()>=0&&items.isRelic(p.getInventory().getItem(e.getHotbarButton()));
+        if(top&&(items.isRelic(cursor)||(e.isShiftClick()&&items.isRelic(clicked))||hotbarRelic)){
             e.setCancelled(true);p.sendMessage("§cRelics cannot be stored in containers.");
         }
     }
