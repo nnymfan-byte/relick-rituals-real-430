@@ -22,7 +22,7 @@ def write_png(path, rgb):
             else: c=(18+int(rgb[0]*.055),15+int(rgb[1]*.045),25+int(rgb[2]*.06))
             raw.extend(bytes(c))
     def chunk(tag,data): return struct.pack(">I",len(data))+tag+data+struct.pack(">I",zlib.crc32(tag+data)&0xffffffff)
-    data=b"\\x89PNG\\r\\n\\x1a\\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(bytes(raw),9))+chunk(b"IEND",b"")
+    data=bytes([137,80,78,71,13,10,26,10])+chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(bytes(raw),9))+chunk(b"IEND",b"")
     path.parent.mkdir(parents=True,exist_ok=True); path.write_bytes(data)
 
 def cube(elements, a, b):
