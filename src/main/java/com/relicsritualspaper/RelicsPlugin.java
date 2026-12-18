@@ -14,7 +14,7 @@ public final class RelicsPlugin extends JavaPlugin {
         try { database = new RelicDatabase(this); }
         catch (java.sql.SQLException ex) { getLogger().severe("Could not open relic database: "+ex.getMessage()); getServer().getPluginManager().disablePlugin(this); return; }
         relicManager = new RelicManager(this, relicItems, database);
-        CooldownManager cooldowns = new CooldownManager();
+        CooldownManager cooldowns = new CooldownManager(database);
         AbilityManager abilities = new AbilityManager(this, cooldowns);
         worldFeatures = new WorldFeatures(this, relicItems, relicManager);
         getServer().getPluginManager().registerEvents(new RelicListener(this, relicItems, relicManager, abilities), this);
