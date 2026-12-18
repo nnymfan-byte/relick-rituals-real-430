@@ -6,65 +6,101 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import java.io.File;
 import java.io.IOException;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 public final class RelicManager {
     private final RelicsPlugin plugin;
     private final RelicItems items;
-    private final File file;
-    private final YamlConfiguration data;
+    private final RelicDatabase database;
     private final Map<UUID,RelicType> owners=new HashMap<>();
 
-    public RelicManager(RelicsPlugin plugin,RelicItems items){
-        this.plugin=plugin; this.items=items;
-        file=new File(plugin.getDataFolder(),"players.yml");
-        data=YamlConfiguration.loadConfiguration(file);
-        for(String key:data.getKeys(false)){
-            try{RelicType type=RelicType.fromId(data.getString(key,""));if(type!=null)owners.put(UUID.fromString(key),type);}
-            catch(IllegalArgumentException ignored){plugin.getLogger().warning("Invalid UUID in players.yml: "+key);}
+    public RelicManager(RelicsPlugin plugin,RelicItems items,RelicDatabase database){
+        this.plugin=plugin;this.items=items;this.database=database;
+        // One-time migration from the earlier YAML ownership file.
+        File legacy=new File(plugin.getDataFolder(),"players.yml");
+        if(legacy.exists()){
+            YamlConfiguration old=YamlConfiguration.loadConfiguration(legacy);
+            for(String key:old.getKeys(false)){
+                try{
+                    UUID uuid=UUID.fromString(key);
+                    RelicType type=RelicType.fromId(old.getString(key,""));
+                    if(type!=null&&database.getRelic(uuid)==null)database.setRelic(uuid,type.id());
+                }catch(IllegalArgumentException ignored){plugin.getLogger().warning("Invalid UUID in legacy players.yml: "+key);}
+            }
+            File migrated=new File(plugin.getDataFolder(),"players.yml.migrated");
+            if(!legacy.renameTo(migrated))plugin.getLogger().warning("Could not rename legacy players.yml after SQLite migration.");
         }
     }
+
     public boolean give(Player player,RelicType type){
         if(player.getGameMode()!=GameMode.CREATIVE){
             RelicType current=owned(player);
             if(current!=null){player.sendMessage("§cYou already own "+current.color()+current.displayName()+"§c.");return false;}
         }
-        Map<Integer,ItemStack> leftovers=player.getInventory().addItem(items.create(type,player.getUniqueId()));
-        leftovers.values().forEach(i->player.getWorld().dropItemNaturally(player.getLocation(),i));
-        if(player.getGameMode()!=GameMode.CREATIVE){owners.put(player.getUniqueId(),type);save();}
+        ItemStack relic=items.create(type,player.getUniqueId());
+        Map<Integer,ItemStack> leftovers=player.getInventory().addItem(relic);
+        if(!leftovers.isEmpty()){
+            player.sendMessage("§cYour inventory is full. Make space before claiming this relic.");
+            return false;
+        }
+        if(player.getGameMode()!=GameMode.CREATIVE){
+            owners.put(player.getUniqueId(),type);
+            database.setRelic(player.getUniqueId(),type.id());
+        }
         player.sendMessage("§aYou received "+type.color()+type.displayName()+"§a!");
         return true;
     }
+
     public RelicType owned(Player player){
         if(player.getGameMode()==GameMode.CREATIVE)return null;
-        RelicType stored=owners.get(player.getUniqueId());
-        if(stored!=null)return stored;
+        UUID uuid=player.getUniqueId();
+        RelicType cached=owners.get(uuid);
+        if(cached!=null)return cached;
+        RelicType stored=RelicType.fromId(database.getRelic(uuid));
+        if(stored!=null){owners.put(uuid,stored);return stored;}
         for(ItemStack item:player.getInventory().getContents()){
             RelicType found=items.getType(item);
-            if(found!=null){owners.put(player.getUniqueId(),found);save();return found;}
+            if(found!=null){
+                UUID itemOwner=items.getOwner(item);
+                if(itemOwner==null||itemOwner.equals(uuid)){
+                    owners.put(uuid,found);database.setRelic(uuid,found.id());return found;
+                }
+            }
         }
         return null;
     }
+
     public void reconcile(Player player){
         if(player.getGameMode()==GameMode.CREATIVE)return;
-        RelicType keep=owners.get(player.getUniqueId());
+        UUID uuid=player.getUniqueId();
+        RelicType keep=owned(player);
         boolean kept=false;
         for(int slot=0;slot<player.getInventory().getSize();slot++){
             ItemStack item=player.getInventory().getItem(slot);
             RelicType type=items.getType(item);
             if(type==null)continue;
-            if(keep==null)keep=type;
-            if(type!=keep||kept){
+            UUID boundOwner=items.getOwner(item);
+            boolean belongs=boundOwner==null||boundOwner.equals(uuid);
+            if(keep==null&&belongs){keep=type;owners.put(uuid,type);database.setRelic(uuid,type.id());}
+            if(!belongs||type!=keep||kept){
+                // Never silently destroy a second relic. Preserve it in the player's
+                // inventory by moving it to a protected recovery mailbox item stack.
+                plugin.getLogger().warning("Extra or foreign relic detected for "+player.getName()+"; quarantining it.");
                 player.getInventory().setItem(slot,null);
-                player.sendMessage("§cAn extra relic was blocked. Ask an administrator about recovery.");
+                RecoveryMailbox.store(plugin,uuid,item);
+                player.sendMessage("§cAn extra relic was secured in your recovery mailbox. Contact an admin to restore it after your current relic is removed.");
             }else kept=true;
         }
-        if(keep!=null){owners.put(player.getUniqueId(),keep);save();}
     }
-    public void save(){
-        for(Map.Entry<UUID,RelicType> entry:owners.entrySet())data.set(entry.getKey().toString(),entry.getValue().id());
-        try{data.save(file);}catch(IOException e){plugin.getLogger().severe("Could not save players.yml: "+e.getMessage());}
+
+    public boolean remove(Player player){
+        UUID uuid=player.getUniqueId();
+        owners.remove(uuid);database.removeRelic(uuid);
+        for(int slot=0;slot<player.getInventory().getSize();slot++){
+            if(items.isRelic(player.getInventory().getItem(slot)))player.getInventory().setItem(slot,null);
+        }
+        player.sendMessage("§eYour registered relic has been removed.");
+        return true;
     }
+    public void save(){ /* SQLite writes are committed per statement. */ }
 }
