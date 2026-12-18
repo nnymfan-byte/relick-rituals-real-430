@@ -24,12 +24,15 @@ public final class RelicsRitualsPlugin extends JavaPlugin implements Listener, C
     private NamespacedKey relicKey;
     private final Map<UUID, Map<String, Long>> cooldowns = new HashMap<>();
     private final Map<String, Location> altars = new LinkedHashMap<>();
-    private PaperRitualManager ritualManager;\n    private PaperAbilityEngine abilityEngine;
+    private PaperRitualManager ritualManager;
+    private PaperAbilityEngine abilityEngine;
 
     @Override public void onEnable() {
         saveDefaultConfig();
         relicKey = new NamespacedKey(this, "relic_type");
-        ritualManager = new PaperRitualManager(this);\n        abilityEngine = new PaperAbilityEngine(this);\n        getServer().getPluginManager().registerEvents(abilityEngine, this);
+        ritualManager = new PaperRitualManager(this);
+        abilityEngine = new PaperAbilityEngine(this);
+        getServer().getPluginManager().registerEvents(abilityEngine, this);
         Objects.requireNonNull(getCommand("relic")).setExecutor(this);
         Objects.requireNonNull(getCommand("relic")).setTabCompleter(this);
         Objects.requireNonNull(getCommand("relicfx")).setExecutor(this);
@@ -179,9 +182,11 @@ public final class RelicsRitualsPlugin extends JavaPlugin implements Listener, C
         RelicType type=relic(p.getInventory().getItemInOffHand());if(type==null)return;
         if(p.isSneaking()){useAbility(p,type,1);e.setCancelled(true);}
     }
-    private void useAbility(Player p,RelicType type,int slot) { abilityEngine.cast(p,type,slot); }\n    private String abilityLabel(RelicType t,int slot){String[] pair=abilityNames(t).split(" / ");return pair[Math.min(slot,pair.length-1)];}
+    private void useAbility(Player p,RelicType type,int slot) { abilityEngine.cast(p,type,slot); }
+    private String abilityLabel(RelicType t,int slot){String[] pair=abilityNames(t).split(" / ");return pair[Math.min(slot,pair.length-1)];}
 
-    private boolean executeAbility(Player p,RelicType t,int slot) { return abilityEngine.cast(p,t,slot); }\n    private LivingEntity target(Player p,double range) {
+    private boolean executeAbility(Player p,RelicType t,int slot) { return abilityEngine.cast(p,t,slot); }
+    private LivingEntity target(Player p,double range) {
         RayTraceResult result=p.getWorld().rayTraceEntities(p.getEyeLocation(),p.getLocation().getDirection(),range,.8,e->e instanceof LivingEntity&&e!=p);
         return result!=null&&result.getHitEntity() instanceof LivingEntity le?le:null;
     }
