@@ -22,6 +22,8 @@ public final class PaperAbilityEngine implements Listener {
     private final Map<UUID,Long> bloodCapEnds = new HashMap<>();
     private final Map<UUID,Long> playerFreezeEnds = new HashMap<>();
     private final Map<UUID,Map<String,Long>> cooldowns = new HashMap<>();
+    private final Map<UUID,List<BlockDisplay>> gravityRocks = new HashMap<>();
+    private final Map<UUID,Integer> gravityOrbitTasks = new HashMap<>();
 
     public PaperAbilityEngine(RelicsRitualsPlugin plugin){this.plugin=plugin;}
     public int cooldown(RelicType t,int slot){
@@ -57,6 +59,28 @@ public final class PaperAbilityEngine implements Listener {
         e.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS,ticks,5,true,true,true));
         if(e instanceof Mob m){boolean old=m.hasAI();m.setAI(false);Bukkit.getScheduler().runTaskLater(plugin,()->{if(m.isValid())m.setAI(old);},ticks);}
     }
+    public boolean launchGravityRocks(Player p){
+        UUID id=p.getUniqueId();
+        List<BlockDisplay> rocks=gravityRocks.remove(id);
+        if(rocks==null||rocks.isEmpty())return false;
+        Integer task=gravityOrbitTasks.remove(id);
+        if(task!=null)Bukkit.getScheduler().cancelTask(task);
+        Vector direction=p.getEyeLocation().getDirection().normalize();
+        for(BlockDisplay display:rocks){
+            if(!display.isValid())continue;
+            BlockData data=display.getBlock();
+            Location launch=display.getLocation();
+            display.remove();
+            FallingBlock projectile=p.getWorld().spawnFallingBlock(launch,data);
+            projectile.setDropItem(false);projectile.setHurtEntities(true);
+            projectile.setDamagePerBlock(1.0f);projectile.setMaxDamage(2);
+            projectile.setVelocity(direction.clone().multiply(1.35).add(new Vector(0,.12,0)));
+            Bukkit.getScheduler().runTaskLater(plugin,()->{if(projectile.isValid())projectile.remove();},80);
+        }
+        p.getWorld().playSound(p.getLocation(),Sound.ENTITY_ARROW_SHOOT,1f,.7f);
+        return true;
+    }
+
     private boolean execute(Player p,RelicType t,int slot){
         World w=p.getWorld(); Location origin=p.getLocation(); Location eye=p.getEyeLocation();
         switch(t){
@@ -85,11 +109,20 @@ public final class PaperAbilityEngine implements Listener {
             }
             case GRAVITY -> {
                 if(slot==0){
+                    if(gravityRocks.containsKey(p.getUniqueId()))return false;
                     Block b=p.getTargetBlockExact(20);if(b==null)return false;List<Block> blocks=new ArrayList<>();
                     for(int x=-2;x<=2&&blocks.size()<3;x++)for(int y=-1;y<=2&&blocks.size()<3;y++)for(int z=-2;z<=2&&blocks.size()<3;z++){Block q=b.getRelative(x,y,z);if(q.getType()!=Material.AIR&&q.getType()!=Material.BEDROCK&&!q.isLiquid())blocks.add(q);}
-                    if(blocks.isEmpty())return false;LivingEntity victim=target(p,25);Location aim=victim==null?eye.clone().add(eye.getDirection().multiply(12)):victim.getEyeLocation();
-                    for(Block q:blocks){Material mat=q.getType();q.setType(Material.AIR);FallingBlock fb=w.spawnFallingBlock(q.getLocation().add(.5,.5,.5),mat.createBlockData());fb.setDropItem(false);fb.setHurtEntities(true);fb.setDamagePerBlock(1.0f);fb.setMaxDamage(2);Vector v=aim.toVector().subtract(fb.getLocation().toVector()).normalize().multiply(1.25);fb.setVelocity(v);Bukkit.getScheduler().runTaskLater(plugin,()->{if(fb.isValid())fb.remove();},60);}
-                    particles(origin,Particle.CLOUD,35,1);
+                    if(blocks.isEmpty())return false;
+                    List<BlockDisplay> displays=new ArrayList<>();
+                    for(Block q:blocks){BlockData data=q.getBlockData().clone();q.setType(Material.AIR);BlockDisplay display=w.spawn(origin.clone().add(0,1,0),BlockDisplay.class,d->{d.setBlock(data);d.setPersistent(false);});displays.add(display);}
+                    UUID id=p.getUniqueId();gravityRocks.put(id,displays);
+                    int task=Bukkit.getScheduler().scheduleSyncRepeatingTask(plugin,new Runnable(){int tick=0;public void run(){
+                        List<BlockDisplay> active=gravityRocks.get(id);Player owner=Bukkit.getPlayer(id);
+                        if(active==null||owner==null||!owner.isOnline()){if(active!=null)active.forEach(Entity::remove);gravityRocks.remove(id);Integer running=gravityOrbitTasks.remove(id);if(running!=null)Bukkit.getScheduler().cancelTask(running);return;}
+                        tick++;Location center=owner.getLocation().add(0,1.1,0);
+                        for(int i=0;i<active.size();i++){double angle=tick*.12+i*Math.PI*2/active.size();Location at=center.clone().add(Math.cos(angle)*1.15,Math.sin(angle*.7)*.25,Math.sin(angle)*1.15);active.get(i).teleport(at);}
+                    }},0L,1L);
+                    gravityOrbitTasks.put(id,task);p.sendMessage(ChatColor.DARK_PURPLE+"Gravity rocks ready — left-click to launch them.");particles(origin,Particle.CLOUD,25,1);
                 }else{LivingEntity e=target(p,25);if(e==null)return false;Vector v=origin.toVector().subtract(e.getLocation().toVector());if(v.lengthSquared()>0)e.setVelocity(v.normalize().multiply(1.8).setY(.45));}
             }
             case PHANTOM -> {
