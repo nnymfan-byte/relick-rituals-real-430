@@ -1,0 +1,138 @@
+package com.relicsrituals.paper;
+
+import org.bukkit.*;
+import org.bukkit.block.Block;
+import org.bukkit.entity.*;
+import org.bukkit.event.*;
+import org.bukkit.event.entity.*;
+import org.bukkit.event.player.*;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.SkullMeta;
+import org.bukkit.potion.*;
+import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.*;
+import java.util.*;
+
+public final class PaperAbilityEngine implements Listener {
+    private final RelicsRitualsPlugin plugin;
+    private final Map<UUID,Integer> bloodHits = new HashMap<>();
+    private final Map<UUID,Double> bloodCaps = new HashMap<>();
+    private final Map<UUID,Long> bloodCapEnds = new HashMap<>();
+    private final Map<UUID,Map<String,Long>> cooldowns = new HashMap<>();
+
+    public PaperAbilityEngine(RelicsRitualsPlugin plugin){this.plugin=plugin;}
+    public int cooldown(RelicType t,int slot){
+        return switch(t){
+            case VOID -> slot==0?10:20; case STORM -> slot==0?20:10;
+            case BLOOD -> slot==0?10:20; case GRAVITY -> slot==0?10:20;
+            case PHANTOM -> slot==0?15:20; case FROST -> slot==0?15:10;
+            case EMBER -> slot==0?15:20; case ECHO -> slot==0?10:15;
+            case AEGIS -> 20; case NATURE -> slot==0?20:60;
+            case TIME -> slot==0?30:50;
+        };
+    }
+    public boolean cast(Player p,RelicType t,int slot){
+        String id=t.name()+slot; long now=System.currentTimeMillis();
+        long ready=cooldowns.computeIfAbsent(p.getUniqueId(),k->new HashMap<>()).getOrDefault(id,0L);
+        if(now<ready){p.sendActionBar(ChatColor.RED+"Cooldown : "+((ready-now+999)/1000)+"s");return false;}
+        boolean ok=execute(p,t,slot);
+        if(ok){cooldowns.get(p.getUniqueId()).put(id,now+cooldown(t,slot)*1000L);p.sendActionBar(ChatColor.LIGHT_PURPLE+(slot==0?"R":"Z")+" — "+t.display);}
+        return ok;
+    }
+    private LivingEntity target(Player p,double range){
+        RayTraceResult r=p.getWorld().rayTraceEntities(p.getEyeLocation(),p.getEyeLocation().getDirection(),range,.8,e->e instanceof LivingEntity&&e!=p);
+        return r!=null&&r.getHitEntity() instanceof LivingEntity l?l:null;
+    }
+    private List<LivingEntity> around(Location c,double radius,Player except){
+        return c.getWorld().getNearbyEntities(c,radius,radius,radius).stream().filter(e->e instanceof LivingEntity&&e!=except).map(e->(LivingEntity)e).filter(e->e.getLocation().distanceSquared(c)<=radius*radius).toList();
+    }
+    private void particles(Location l,Particle p,int n,double spread){l.getWorld().spawnParticle(p,l,n,spread,spread,spread,.03);}
+    private void freeze(LivingEntity e,int ticks){
+        e.setVelocity(new Vector(0,0,0));
+        e.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,ticks,10,true,true,true));
+        e.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST,ticks,250,true,true,true));
+        e.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS,ticks,5,true,true,true));
+        if(e instanceof Mob m){boolean old=m.hasAI();m.setAI(false);Bukkit.getScheduler().runTaskLater(plugin,()->{if(m.isValid())m.setAI(old);},ticks);}
+    }
+    private boolean execute(Player p,RelicType t,int slot){
+        World w=p.getWorld(); Location origin=p.getLocation(); Location eye=p.getEyeLocation();
+        switch(t){
+            case VOID -> {
+                if(slot==0){
+                    Vector dir=eye.getDirection().normalize(); Location dest=origin.clone();
+                    for(int i=1;i<=15;i++){Location test=origin.clone().add(dir.clone().multiply(i));if(!test.getBlock().isPassable()||!test.clone().add(0,1,0).getBlock().isPassable())break;dest=test;}
+                    if(dest.distanceSquared(origin)<1)return false;p.teleport(dest);p.setFallDistance(0);p.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY,100,0,false,false,true));particles(origin,Particle.PORTAL,45,.7);particles(dest,Particle.REVERSE_PORTAL,45,.7);
+                }else{
+                    Block b=p.getTargetBlockExact(20);if(b==null)return false;Location c=b.getLocation().add(.5,.5,.5);
+                    w.playSound(c,Sound.BLOCK_PORTAL_AMBIENT,1,.5f);new BukkitRunnable(){int ticks=0;public void run(){if(ticks++>=200){cancel();return;}w.spawnParticle(Particle.REVERSE_PORTAL,c,30,1,1,1,.08);for(LivingEntity e:around(c,6,p)){Vector v=c.toVector().subtract(e.getLocation().toVector());if(v.lengthSquared()>0)e.setVelocity(v.normalize().multiply(.65));}}}.runTaskTimer(plugin,0,1);
+                }
+            }
+            case STORM -> {
+                if(slot==0){Block b=p.getTargetBlockExact(30);if(b==null)return false;Location c=b.getLocation().add(.5,0,.5);for(int i=0;i<5;i++){double a=Math.PI*2*i/5;Location strike=c.clone().add(Math.cos(a)*1.8,0,Math.sin(a)*1.8);w.strikeLightningEffect(strike);for(LivingEntity e:around(strike,1.6,p))e.damage(8,p);}particles(c,Particle.ELECTRIC_SPARK,90,2); }
+                else{
+                    Vector forward=eye.getDirection().normalize();Location start=origin.clone();List<Location> trail=new ArrayList<>();
+                    for(int i=1;i<=15;i++){double f=i/15.0;Location point=start.clone().add(forward.clone().multiply(i)).add(0,Math.sin(f*Math.PI)*4,0);trail.add(point);p.getWorld().spawnParticle(Particle.ELECTRIC_SPARK,point,12,.35,.35,.35,.02);}
+                    Location end=trail.get(trail.size()-1);p.teleport(end);p.setFallDistance(0);
+                    new BukkitRunnable(){int age=0;Set<UUID> stunned=new HashSet<>();public void run(){if(age++>=400){cancel();return;}for(Location point:trail){w.spawnParticle(Particle.ELECTRIC_SPARK,point,2,.25,.25,.25,0);for(LivingEntity e:around(point,1,p))if(stunned.add(e.getUniqueId())){e.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,60,10));e.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST,60,250));}}}}.runTaskTimer(plugin,0,1);
+                }
+            }
+            case BLOOD -> {
+                if(slot==0){p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH,200,0));p.sendMessage(ChatColor.RED+"Blood Drain actif : chaque 4 coups te rend 1 cœur pendant 10 secondes.");}
+                else{LivingEntity e=target(p,25);if(e==null)return false;double cap=e.getHealth();bloodCaps.put(e.getUniqueId(),cap);bloodCapEnds.put(e.getUniqueId(),System.currentTimeMillis()+5000);particles(e.getLocation(),Particle.DAMAGE_INDICATOR,30,.5);e.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING,100,0));}
+            }
+            case GRAVITY -> {
+                if(slot==0){
+                    Block b=p.getTargetBlockExact(20);if(b==null)return false;List<Block> blocks=new ArrayList<>();
+                    for(int x=-2;x<=2&&blocks.size()<3;x++)for(int y=-1;y<=2&&blocks.size()<3;y++)for(int z=-2;z<=2&&blocks.size()<3;z++){Block q=b.getRelative(x,y,z);if(q.getType()!=Material.AIR&&q.getType()!=Material.BEDROCK&&!q.isLiquid())blocks.add(q);}
+                    if(blocks.isEmpty())return false;LivingEntity victim=target(p,25);Location aim=victim==null?eye.clone().add(eye.getDirection().multiply(12)):victim.getEyeLocation();
+                    for(Block q:blocks){Material mat=q.getType();q.setType(Material.AIR);FallingBlock fb=w.spawnFallingBlock(q.getLocation().add(.5,.5,.5),mat.createBlockData());fb.setDropItem(false);Vector v=aim.toVector().subtract(fb.getLocation().toVector()).normalize().multiply(1.25);fb.setVelocity(v);Bukkit.getScheduler().runTaskLater(plugin,()->{if(fb.isValid())fb.remove();},60);}
+                    particles(origin,Particle.CLOUD,35,1);
+                }else{LivingEntity e=target(p,25);if(e==null)return false;Vector v=origin.toVector().subtract(e.getLocation().toVector());if(v.lengthSquared()>0)e.setVelocity(v.normalize().multiply(1.8).setY(.45));}
+            }
+            case PHANTOM -> {
+                if(slot==0){p.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY,400,0,false,false,true));particles(origin,Particle.SMOKE,50,.8);}
+                else{for(int i=0;i<3;i++){Location l=origin.clone().add(Math.cos(i*2.1)*2,0,Math.sin(i*2.1)*2);ArmorStand clone=w.spawn(l,ArmorStand.class,a->{a.setVisible(true);a.setGravity(false);a.setInvulnerable(true);a.setArms(true);a.setCustomName(ChatColor.DARK_PURPLE+p.getName());a.setCustomNameVisible(true);ItemStack head=new ItemStack(Material.PLAYER_HEAD);SkullMeta sm=(SkullMeta)head.getItemMeta();sm.setOwningPlayer(p);head.setItemMeta(sm);a.getEquipment().setHelmet(head);});Bukkit.getScheduler().runTaskLater(plugin,clone::remove,100);}
+                    p.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY,60,0,false,false,true));}
+            }
+            case FROST -> {
+                if(slot==0){LivingEntity e=target(p,25);if(e==null)return false;freeze(e,200);particles(e.getLocation(),Particle.SNOWFLAKE,60,.8);}
+                else{p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED,160,2));p.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST,160,0));particles(origin,Particle.SNOWFLAKE,80,1.5);p.getWorld().playSound(origin,Sound.BLOCK_GLASS_PLACE,1,1.8f);}
+            }
+            case EMBER -> {
+                if(slot==0){LivingEntity e=target(p,25);if(e==null)return false;freeze(e,300);e.setFireTicks(300);for(int i=0;i<30;i++){double a=i*Math.PI/15;Location l=e.getLocation().add(Math.cos(a)*1.2,0,Math.sin(a)*1.2);w.spawnParticle(Particle.FLAME,l,5,.15,.4,.15,.01);}}
+                else{Vector d=eye.getDirection().normalize();for(int i=1;i<=10;i++){Location l=origin.clone().add(d.clone().multiply(i));w.spawnParticle(Particle.FLAME,l,18,.35,.3,.35,.02);for(LivingEntity e:around(l,1,p))e.setFireTicks(60);}p.setVelocity(d.multiply(1.8).setY(Math.max(.3,d.getY()+.35)));p.setFallDistance(0);}
+            }
+            case ECHO -> {
+                if(slot==0){LivingEntity e=target(p,25);if(e==null)return false;e.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS,600,0));e.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,600,0));e.sendMessage(ChatColor.DARK_GRAY+"[Echo] Silence : ton environnement sonore est perturbé.");}
+                else{for(LivingEntity e:around(origin,10,p)){Vector v=e.getLocation().toVector().subtract(origin.toVector());if(v.lengthSquared()>0)e.setVelocity(v.normalize().multiply(2.3).setY(.9));}w.spawnParticle(Particle.SONIC_BOOM,origin.clone().add(0,1,0),1);w.playSound(origin,Sound.ENTITY_WARDEN_SONIC_BOOM,1,1);}
+            }
+            case AEGIS -> {
+                if(slot==0){p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE,100,4,true,true));p.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION,100,4));particles(origin,Particle.END_ROD,80,1.2);}
+                else{LivingEntity e=target(p,25);if(e==null)return false;Vector base=e.getLocation().toVector().subtract(origin.toVector()).normalize();for(int i=0;i<6;i++){Vector d=base.clone().rotateAroundY((i-2.5)*.12);Arrow a=w.spawnArrow(eye,d,2.2f,1f);a.setShooter(p);a.setDamage(1.333);a.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);}}
+            }
+            case NATURE -> {
+                if(slot==0){LivingEntity e=target(p,25);if(e==null)return false;freeze(e,200);e.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING,200,0));for(int i=0;i<24;i++){double a=i*Math.PI/12;w.spawnParticle(Particle.COMPOSTER,e.getLocation().add(Math.cos(a),0,Math.sin(a)),4,.1,.4,.1,.01);}}
+                else{p.setHealth(p.getMaxHealth());p.setFoodLevel(20);p.setSaturation(20);particles(origin,Particle.HAPPY_VILLAGER,80,1);}
+            }
+            case TIME -> {
+                if(slot==0){for(LivingEntity e:around(origin,100,p))freeze(e,160);particles(origin,Particle.REVERSE_PORTAL,120,4);p.sendMessage(ChatColor.GOLD+"Time Stop : le temps est figé autour de toi (les blocs et redstone continuent).");}
+                else{Vector d=eye.getDirection().normalize();p.setVelocity(d.multiply(2.0).setY(Math.max(.5,d.getY()+.5)));p.setFallDistance(0);Location c=origin.clone().add(d.multiply(5));Bukkit.getScheduler().runTaskLater(plugin,()->{for(LivingEntity e:around(p.getLocation(),30,p))freeze(e,100);particles(p.getLocation(),Particle.REVERSE_PORTAL,100,3);},8);}
+            }
+        }
+        w.playSound(p.getLocation(),Sound.ENTITY_ENDERMAN_TELEPORT,.7f,1.2f);return true;
+    }
+
+    @EventHandler(ignoreCancelled=true) public void onBloodHit(EntityDamageByEntityEvent e){
+        if(!(e.getDamager() instanceof Player p)||plugin.relicType(p.getInventory().getItemInOffHand())!=RelicType.BLOOD)return;
+        if(!p.hasPotionEffect(PotionEffectType.STRENGTH))return;
+        int n=bloodHits.merge(p.getUniqueId(),1,Integer::sum);if(n>=4){bloodHits.put(p.getUniqueId(),0);p.setHealth(Math.min(p.getMaxHealth(),p.getHealth()+2));p.getWorld().spawnParticle(Particle.HEART,p.getLocation().add(0,1,0),5,.3,.3,.3);}
+    }
+    @EventHandler(ignoreCancelled=true) public void onBloodRegen(EntityRegainHealthEvent e){
+        UUID id=e.getEntity().getUniqueId();Long until=bloodCapEnds.get(id);Double cap=bloodCaps.get(id);
+        if(until==null||cap==null)return;if(System.currentTimeMillis()>until){bloodCapEnds.remove(id);bloodCaps.remove(id);return;}
+        if(e.getEntity().getHealth()+e.getAmount()>cap)e.setAmount(Math.max(0,cap-e.getEntity().getHealth()));
+    }
+    @EventHandler public void onMove(PlayerMoveEvent e){
+        Long until=bloodCapEnds.get(e.getPlayer().getUniqueId());if(until!=null&&System.currentTimeMillis()>until){bloodCapEnds.remove(e.getPlayer().getUniqueId());bloodCaps.remove(e.getPlayer().getUniqueId());}
+    }
+}
