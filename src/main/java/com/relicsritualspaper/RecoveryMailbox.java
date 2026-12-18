@@ -20,7 +20,7 @@ public final class RecoveryMailbox {
         data.set(owner.toString(),entries);
         save(plugin,file,data);
     }
-    public static synchronized boolean claim(RelicsPlugin plugin,Player player){
+    public static synchronized boolean claim(RelicsPlugin plugin,Player player,RelicType registered,RelicItems items){
         File file=new File(plugin.getDataFolder(),"recovery.yml");
         YamlConfiguration data=YamlConfiguration.loadConfiguration(file);
         List<String> entries=new ArrayList<>(data.getStringList(player.getUniqueId().toString()));
@@ -28,6 +28,8 @@ public final class RecoveryMailbox {
         try{
             ItemStack item=ItemStack.deserializeBytes(Base64.getDecoder().decode(entries.get(0)));
             if(item==null||player.getInventory().firstEmpty()<0)return false;
+            RelicType recovered=items.getType(item);
+            if(recovered==null||(registered!=null&&registered!=recovered))return false;
             player.getInventory().addItem(item);
             entries.remove(0);
             data.set(player.getUniqueId().toString(),entries.isEmpty()?null:entries);
