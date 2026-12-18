@@ -9,6 +9,9 @@ commands:
     description: Relics & Rituals commands
     usage: /relic help
     aliases: [relics]
+  relicfx:
+    description: Client keybind bridge for relic abilities
+    usage: /relicfx <r|z>
 permissions:
   relics.admin:
     description: Administer Relics & Rituals
