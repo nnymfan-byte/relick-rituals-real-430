@@ -1,0 +1,25 @@
+name: Build Paper plugin
+on:
+  push:
+    branches: [paper-plugin-1.21.11]
+    paths:
+      - 'paper-plugin/**'
+      - '.github/workflows/paper-build.yml'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build Paper plugin
+        run: mvn -B -f paper-plugin/pom.xml package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relics-rituals-paper-jar
+          path: paper-plugin/target/*.jar
+          if-no-files-found: error
