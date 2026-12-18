@@ -1,0 +1,227 @@
+package com.relicsritualspaper;
+
+import org.bukkit.*;
+import org.bukkit.block.Block;
+import org.bukkit.block.Biome;
+import org.bukkit.block.Chest;
+import org.bukkit.block.Container;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.world.ChunkLoadEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.NamespacedKey;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.*;
+
+/**
+ * Exploration layer: deterministic shrines in newly generated chunks, loot,
+ * ritual altars and a short rune-sequence Trial. All world edits run on main thread.
+ */
+public final class WorldFeatures implements Listener {
+    private final RelicsPlugin plugin;
+    private final RelicItems items;
+    private final RelicManager relics;
+    private final File file;
+    private final YamlConfiguration data;
+    private final Map<String, Shrine> shrines = new HashMap<>();
+    private final Map<UUID, TrialRun> trials = new HashMap<>();
+    private final NamespacedKey shrineKey;
+
+    private static final Material[][] PALETTES = {
+        {Material.BLACKSTONE,Material.POLISHED_BLACKSTONE_BRICKS,Material.MAGMA_BLOCK,Material.NETHER_BRICKS},
+        {Material.PRISMARINE_BRICKS,Material.DARK_PRISMARINE,Material.SEA_LANTERN,Material.PRISMARINE},
+        {Material.COPPER_BLOCK,Material.CUT_COPPER,Material.LIGHTNING_ROD,Material.EXPOSED_COPPER},
+        {Material.STONE_BRICKS,Material.MOSSY_STONE_BRICKS,Material.COBBLESTONE,Material.ANDESITE},
+        {Material.PACKED_ICE,Material.BLUE_ICE,Material.SNOW_BLOCK,Material.ICE},
+        {Material.DEEPSLATE_BRICKS,Material.CRYING_OBSIDIAN,Material.PURPUR_BLOCK,Material.OBSIDIAN},
+        {Material.QUARTZ_BRICKS,Material.SMOOTH_QUARTZ,Material.GOLD_BLOCK,Material.SEA_LANTERN},
+        {Material.MOSS_BLOCK,Material.MOSSY_COBBLESTONE,Material.OAK_LOG,Material.FLOWERING_AZALEA_LEAVES}
+    };
+    private static final Material[] RUNES = {Material.AMETHYST_BLOCK,Material.CRYING_OBSIDIAN,Material.GLOWSTONE};
+
+    public WorldFeatures(RelicsPlugin plugin, RelicItems items, RelicManager relics) {
+        this.plugin=plugin; this.items=items; this.relics=relics;
+        this.file=new File(plugin.getDataFolder(),"structures.yml");
+        this.data=YamlConfiguration.loadConfiguration(file);
+        this.shrineKey=new NamespacedKey(plugin,"ritual_shrine");
+        for(String key:data.getKeys(false)) {
+            String world=data.getString(key+".world");
+            int x=data.getInt(key+".x"), y=data.getInt(key+".y"), z=data.getInt(key+".z");
+            RelicType type=RelicType.fromId(data.getString(key+".relic",""));
+            if(world!=null&&type!=null) {
+                Shrine s=new Shrine(key,type,new Location(Bukkit.getWorld(world),x,y,z));
+                if(s.location.getWorld()!=null) shrines.put(key,s);
+            }
+        }
+    }
+
+    @EventHandler public void onChunk(ChunkLoadEvent event) {
+        if(!event.isNewChunk() || !plugin.getConfig().getBoolean("structures.enabled",true)) return;
+        Chunk c=event.getChunk();
+        long seed=c.getWorld().getSeed() ^ ((long)c.getX()*341873128712L) ^ ((long)c.getZ()*132897987541L);
+        Random random=new Random(seed);
+        if(random.nextInt(Math.max(1,plugin.getConfig().getInt("structures.one-in-chunks",360)))!=0) return;
+        int x=(c.getX()<<4)+3+random.nextInt(10), z=(c.getZ()<<4)+3+random.nextInt(10);
+        Biome biome=c.getWorld().getBiome(x,c.getWorld().getHighestBlockYAt(x,z),z);
+        RelicType type=chooseRelic(biome,random);
+        if(type==null) return;
+        int y=c.getWorld().getHighestBlockYAt(x,z);
+        if(y<plugin.getConfig().getInt("structures.minimum-y",45) || y>plugin.getConfig().getInt("structures.maximum-y",190)) return;
+        Block ground=c.getWorld().getBlockAt(x,y-1,z);
+        if(!ground.getType().isSolid() || ground.isLiquid()) return;
+        Location origin=new Location(c.getWorld(),x,y,z);
+        String key=c.getWorld().getName()+":"+x+":"+y+":"+z;
+        for(Shrine old:shrines.values()) if(old.location.getWorld().equals(c.getWorld()) && old.location.distanceSquared(origin)<plugin.getConfig().getInt("structures.minimum-distance",180)*plugin.getConfig().getInt("structures.minimum-distance",180)) return;
+        buildShrine(origin,type,random);
+        Shrine shrine=new Shrine(key,type,origin);
+        shrines.put(key,shrine);
+        data.set(key+".world",c.getWorld().getName());data.set(key+".x",x);data.set(key+".y",y);data.set(key+".z",z);data.set(key+".relic",type.id());
+        save();
+        plugin.getLogger().info("Generated "+type.displayName()+" shrine at "+x+", "+y+", "+z+" in "+c.getWorld().getName());
+    }
+
+    private RelicType chooseRelic(Biome b,Random r) {
+        String n=b.name();
+        List<RelicType> possible=new ArrayList<>();
+        if(n.contains("DESERT")||n.contains("SAVANNA")||n.contains("BADLANDS")||n.contains("NETHER")) possible.add(RelicType.INFERNO_CORE);
+        if(n.contains("OCEAN")||n.contains("RIVER")||n.contains("BEACH")||n.contains("SWAMP")) possible.add(RelicType.TIDAL_HEART);
+        if(n.contains("MOUNTAIN")||n.contains("PEAK")||n.contains("HILL")||n.contains("STONY")) possible.add(RelicType.STORM_SIGIL);
+        if(n.contains("FOREST")||n.contains("PLAINS")||n.contains("TAIGA")||n.contains("CAVE")) possible.add(RelicType.EARTHEN_HEART);
+        if(n.contains("SNOW")||n.contains("ICE")||n.contains("FROZEN")||n.contains("GROVE")) possible.add(RelicType.FROST_CROWN);
+        if(n.contains("DARK")||n.contains("DEEP")||n.contains("DRIPSTONE")||n.contains("MUSHROOM")) possible.add(RelicType.SHADOW_ESSENCE);
+        if(n.contains("CHERRY")||n.contains("MEADOW")||n.contains("FLOWER")||n.contains("JUNGLE")) possible.add(RelicType.CELESTIAL_LIGHT);
+        if(n.contains("OLD_GROWTH")||n.contains("BIRCH")||n.contains("JUNGLE")||n.contains("GROVE")) possible.add(RelicType.NATURES_SOUL);
+        if(possible.isEmpty()) possible.addAll(Arrays.asList(RelicType.values()));
+        return possible.get(r.nextInt(possible.size()));
+    }
+
+    private void buildShrine(Location o,RelicType type,Random random) {
+        World w=o.getWorld(); int x=o.getBlockX(),y=o.getBlockY(),z=o.getBlockZ();
+        Material[] p=PALETTES[type.ordinal()];
+        // A compact ruined sanctuary: cracked perimeter, four pillars, altar and three runes.
+        for(int dx=-4;dx<=4;dx++) for(int dz=-4;dz<=4;dz++) {
+            if(Math.abs(dx)==4||Math.abs(dz)==4) {
+                if(random.nextDouble()<.72) w.getBlockAt(x+dx,y,z+dz).setType(p[0]);
+                if(random.nextDouble()<.35) w.getBlockAt(x+dx,y+1,z+dz).setType(p[1]);
+            } else if(Math.abs(dx)<=2&&Math.abs(dz)<=2) w.getBlockAt(x+dx,y,z+dz).setType(p[1]);
+        }
+        for(int[] corner:new int[][]{{-3,-3},{-3,3},{3,-3},{3,3}}) {
+            for(int h=0;h<3;h++) w.getBlockAt(x+corner[0],y+h,z+corner[1]).setType(p[h%2]);
+            w.getBlockAt(x+corner[0],y+3,z+corner[1]).setType(p[2]);
+        }
+        w.getBlockAt(x,y,z).setType(Material.LODESTONE);
+        w.getBlockAt(x-2,y,z).setType(RUNES[0]);
+        w.getBlockAt(x+2,y,z).setType(RUNES[1]);
+        w.getBlockAt(x,y,z+2).setType(RUNES[2]);
+        w.getBlockAt(x,y+1,z).setType(p[2]);
+        Block chestBlock=w.getBlockAt(x+1,y,z+1);chestBlock.setType(Material.CHEST);
+        if(chestBlock.getState() instanceof Chest chest) {
+            chest.getBlockInventory().addItem(new ItemStack(ritualMaterial(type),2+random.nextInt(3)));
+            chest.getBlockInventory().addItem(new ItemStack(Material.BOOK,1));
+            chest.getBlockInventory().addItem(new ItemStack(Material.GOLD_INGOT,1+random.nextInt(3)));
+            chest.update();
+        }
+        w.spawnParticle(Particle.END_ROD,o.clone().add(0,1,0),18,.8,.6,.8,.02);
+    }
+
+    private Material ritualMaterial(RelicType t) {
+        return switch(t) {
+            case INFERNO_CORE -> Material.BLAZE_POWDER;
+            case TIDAL_HEART -> Material.PRISMARINE_CRYSTALS;
+            case STORM_SIGIL -> Material.AMETHYST_SHARD;
+            case EARTHEN_HEART -> Material.IRON_INGOT;
+            case FROST_CROWN -> Material.SNOWBALL;
+            case SHADOW_ESSENCE -> Material.ENDER_PEARL;
+            case CELESTIAL_LIGHT -> Material.GLOWSTONE_DUST;
+            case NATURES_SOUL -> Material.BONE_MEAL;
+        };
+    }
+
+    @EventHandler public void onInteract(PlayerInteractEvent e) {
+        if(e.getAction()!=Action.RIGHT_CLICK_BLOCK || e.getClickedBlock()==null || e.getHand()==null) return;
+        Player p=e.getPlayer(); Block b=e.getClickedBlock();
+        if(b.getType()!=Material.LODESTONE && !isRune(b.getType())) return;
+        Shrine shrine=findShrine(b.getLocation());
+        if(shrine==null) return;
+        e.setCancelled(true);
+        if(b.getType()==Material.LODESTONE) begin(p,shrine);
+        else progress(p,shrine,b);
+    }
+
+    private Shrine findShrine(Location loc) {
+        for(Shrine s:shrines.values()) if(s.location.getWorld().equals(loc.getWorld()) && s.location.distanceSquared(loc)<=30) return s;
+        return null;
+    }
+    private boolean isRune(Material m){return m==RUNES[0]||m==RUNES[1]||m==RUNES[2];}
+
+    private void begin(Player p,Shrine s) {
+        if(p.getGameMode()!=GameMode.CREATIVE && relics.owned(p)!=null) {p.sendMessage("§cYou already have a relic.");return;}
+        if(trials.containsKey(p.getUniqueId())) {p.sendMessage("§cYou already have an active Trial.");return;}
+        Material ingredient=ritualMaterial(s.type);
+        int needed=plugin.getConfig().getInt("rituals.ingredient-count",4);
+        if(count(p,ingredient)<needed) {p.sendMessage("§cThe altar requires "+needed+" "+ingredient.name().toLowerCase().replace('_',' ')+". Search the shrine chest and nearby world for offerings.");return;}
+        remove(p,ingredient,needed);
+        TrialRun run=new TrialRun(s,sequenceFor(s.type));
+        trials.put(p.getUniqueId(),run);
+        p.sendTitle("§6RITUAL AWAKENED","§7Touch the three runes in the shown order",10,50,10);
+        p.sendMessage("§eSequence: §f"+run.sequenceText());
+        p.playSound(p.getLocation(),Sound.BLOCK_BEACON_ACTIVATE,1,1);
+        run.timeout=plugin.getServer().getScheduler().runTaskLater(plugin,()->{
+            if(trials.remove(p.getUniqueId())!=null) p.sendMessage("§cThe Trial timed out. The offering was consumed.");
+        },plugin.getConfig().getLong("trials.time-limit-seconds",75)*20L);
+    }
+
+    private int[] sequenceFor(RelicType t) {
+        int shift=t.ordinal()%3;
+        return new int[]{shift,(shift+1)%3,(shift+2)%3};
+    }
+    private String sequenceName(int i){return switch(i){case 0->"AMETHYST";case 1->"VOID";default->"LIGHT";};}
+
+    private void progress(Player p,Shrine s,Block b) {
+        TrialRun run=trials.get(p.getUniqueId());
+        if(run==null||!run.shrine.key.equals(s.key)) return;
+        int rune=b.getType()==RUNES[0]?0:b.getType()==RUNES[1]?1:2;
+        if(rune!=run.sequence[run.progress]) {
+            run.progress=0;p.sendMessage("§cWrong rune. The sequence has reset.");
+            p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_BASS,1,.6f);return;
+        }
+        run.progress++;p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_CHIME,1,1.2f);
+        p.sendActionBar("§6Trial: §f"+run.progress+"/3 runes");
+        if(run.progress>=3) {
+            trials.remove(p.getUniqueId());run.timeout.cancel();
+            relics.give(p,s.type);
+            p.sendTitle("§aRELIC CLAIMED",s.type.color()+s.type.displayName(),10,70,20);
+            p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING,p.getLocation().add(0,1,0),80,1,1,1,.2);
+            p.playSound(p.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,1,1);
+        }
+    }
+
+    @EventHandler public void onBreak(BlockBreakEvent e) {
+        Shrine s=findShrine(e.getBlock().getLocation());
+        if(s!=null && (e.getBlock().getType()==Material.LODESTONE||isRune(e.getBlock().getType()))) {
+            e.setCancelled(true);e.getPlayer().sendMessage("§cThe ritual altar and runes are protected.");
+        }
+    }
+    private int count(Player p,Material m){int n=0;for(ItemStack i:p.getInventory().getContents())if(i!=null&&i.getType()==m)n+=i.getAmount();return n;}
+    private void remove(Player p,Material m,int amount){for(ItemStack i:p.getInventory().getContents()){if(i==null||i.getType()!=m)continue;int take=Math.min(amount,i.getAmount());i.setAmount(i.getAmount()-take);amount-=take;if(amount<=0)break;}}
+    private void save(){try{data.save(file);}catch(IOException ex){plugin.getLogger().severe("Could not save structures.yml: "+ex.getMessage());}}
+
+    private static final class Shrine {
+        final String key;final RelicType type;final Location location;
+        Shrine(String key,RelicType type,Location location){this.key=key;this.type=type;this.location=location;}
+    }
+    private static final class TrialRun {
+        final Shrine shrine;final int[] sequence;int progress=0;BukkitTask timeout;
+        TrialRun(Shrine shrine,int[] sequence){this.shrine=shrine;this.sequence=sequence;}
+        String sequenceText(){return Arrays.stream(sequence).mapToObj(i->i==0?"AMETHYST":i==1?"VOID":"LIGHT").reduce((a,b)->a+" → "+b).orElse("");}
+    }
+}
