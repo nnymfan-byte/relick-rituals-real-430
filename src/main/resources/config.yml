@@ -21,4 +21,4 @@ abilities:
   natures-wrath: { cooldown: 12, damage: 3.0, radius: 5.0 }
   natural-regeneration: { cooldown: 24, duration-seconds: 6 }
 
-# Natural generation, rituals, Trials and SQLite settings are being added in later implementation stages.
+# Structure generation, rituals, persistent Trials and SQLite are being implemented in later stages.
