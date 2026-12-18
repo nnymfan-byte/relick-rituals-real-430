@@ -184,10 +184,9 @@ public final class PaperRitualManager {
         if(victim.getUniqueId().equals(s.initiator) && s.phase==Phase.PREPARATION){end(false,s.initiatorName+" est mort pendant la préparation.");return;}
         if(s.phase!=Phase.HUNT)return;
         if(victim.getUniqueId().equals(s.initiator)) {
-            if(killer!=null&&s.hunters.contains(killer.getUniqueId())) {
-                killer.sendTitle(ChatColor.GREEN+"TRIAL COMPLETE","Tu as vaincu l'initiateur.",10,60,20);
-            }
+            boolean hunterWon=killer!=null&&s.hunters.contains(killer.getUniqueId());
             end(false,s.initiatorName+" a été vaincu.");
+            if(hunterWon) killer.sendTitle(ChatColor.GREEN+"TRIAL COMPLETE","Tu as vaincu l'initiateur.",10,60,20);
         } else if(s.hunters.contains(victim.getUniqueId())&&killer!=null&&killer.getUniqueId().equals(s.initiator)) {
             if(s.objective.equals("KILL_PLAYER")&&victim.getUniqueId().equals(s.target))end(true,null);
             else if(s.objective.equals("KILL_MULTIPLE")&&++s.progress>=s.required)end(true,null);
