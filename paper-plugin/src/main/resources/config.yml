@@ -1,0 +1,13 @@
+# Relics & Rituals - Paper configuration
+abilities:
+  cooldown-seconds: 10
+  range: 20
+rituals:
+  initial-diamonds: 8
+  recovery-diamonds: 24
+  recovery-netherite: 2
+  initial-theme-items: 16
+  recovery-theme-items: 32
+settings:
+  unique-relics: true
+  prevent-drop: true
