@@ -7,7 +7,7 @@ description: Exploration-based elemental RPG with relics, rituals and trials.
 commands:
   relics:
     description: Main Relics & Rituals command.
-    usage: /relics <help|list|info|give|reload>
+    usage: /relics <help|list|info|give|remove|recover|reload>
     aliases: [relic]
 permissions:
   relics.use:
