@@ -9,40 +9,46 @@ A server-side Paper plugin port. Players join with a normal vanilla Minecraft cl
 
 ## Build and install
 
-Run `gradle clean build` (or `./gradlew clean build`) from the repository root. The plugin JAR is written to `build/libs/`. Copy the JAR into the Paper server's `plugins/` folder and restart the server.
+Run `./gradlew clean build` (Windows: `gradlew.bat clean build`). The shaded plugin JAR is `build/libs/RelicsAndRituals-1.0.0.jar` (the exact project archive name may vary with the Gradle project name). Put the shaded JAR in the server's `plugins/` folder and restart Paper. The SQLite JDBC driver is bundled in that JAR.
 
 ## Gameplay
 
 - Eight relics: Inferno Core, Tidal Heart, Storm Sigil, Earthen Heart, Frost Crown, Shadow Essence, Celestial Light and Nature's Soul.
 - Each relic has two server-side abilities, cooldowns, custom display names, descriptions and a vanilla enchanted glint.
-- Relic shrines can generate in newly generated chunks. Each relic has its own biome preferences, material palette and decorative structure theme.
-- Shrine chests contain ritual offerings, a book and treasure. Right-click the lodestone altar with the required offering count to begin the Trial.
-- Trials use a timed three-rune sequence. Completing the sequence awards the shrine's relic.
+- Relic shrines can generate in newly generated chunks. Biome preferences, material palettes and decorative features vary by relic.
+- Shrine chests contain ritual offerings, a written clue and treasure. Right-click the lodestone altar with the required offering count to begin the Trial.
+- Three Trial styles are implemented: rune sequence, reverse-rune Echo, and a short parkour ascent to a golden summit. The style is selected by relic.
 - No custom bosses, boss bars or boss fights are included.
 - Survival and Adventure players are limited to one registered relic. Creative mode is exempt.
-- Bound relics cannot be dropped or placed into ordinary containers through the guarded inventory actions.
+- Ownership is stored in SQLite (`relics.db`); existing `players.yml` ownership is migrated once.
+- Extra or foreign relics detected during reconciliation are secured in `recovery.yml`, rather than silently deleted. After an admin removes the player's registered relic, the player can use `/relics recover` to claim a mailbox item.
+- Bound relics cannot be dropped normally and common container transfer/theft paths are blocked.
 
 ## Commands
 
 - `/relics help`
 - `/relics list`
 - `/relics info`
+- `/relics recover` — claim a secured relic after an admin clears the current ownership.
 - `/relics give <player> <relic_id>` — admin
+- `/relics remove <player>` — admin, clears ownership and relic items in the player's inventory
 - `/relics reload` — admin
 
 Relic IDs: `inferno_core`, `tidal_heart`, `storm_sigil`, `earthen_heart`, `frost_crown`, `shadow_essence`, `celestial_light`, `natures_soul`.
 
-## Configuration and data
+## Data files
 
-- `plugins/RelicsAndRituals/config.yml`: shrine frequency, spacing, height, ritual count, Trial timer and ability cooldowns/damage/ranges.
-- `plugins/RelicsAndRituals/players.yml`: persistent player-to-relic ownership.
+- `plugins/RelicsAndRituals/relics.db`: SQLite ownership records.
 - `plugins/RelicsAndRituals/structures.yml`: generated shrine locations and relic types.
+- `plugins/RelicsAndRituals/recovery.yml`: secured extra relic items.
+- `plugins/RelicsAndRituals/config.yml`: structure frequency, spacing, height, ritual count, Trial timer and ability tuning.
 
-## Current limitations
+## Known limitations — still requires server testing
 
-- Shrine generation runs when a chunk is first generated; it does not retrofit already-generated chunks or use a custom vanilla world-generation registry.
-- The Trial implementation currently provides the rune-sequence challenge, not a full collection of parkour, combat-free hazard and multi-stage puzzle variants.
-- Ownership is stored in YAML, not SQLite. The inventory guard covers the common pickup, drop, container-click and drag paths, but has not yet been proven against every plugin, command, ender-chest, death, trade or creative-mode edge case.
-- A successful Gradle build confirms compilation only. Live gameplay, structure placement across all biomes, ability balance and multiplayer exploits still require in-server testing.
+- Shrine generation runs when a chunk is first generated; existing chunks are not retrofitted and this is not a custom vanilla world-generation registry.
+- Shrines use a compact shared footprint with eight themed palettes/decorations, not eight fully separate large dungeon layouts.
+- Trial variety is currently three compact challenge styles; there are no multi-room procedural dungeons or complex redstone-like puzzles yet.
+- The ownership guard covers common inventory paths and mailbox recovery, but cannot guarantee protection against every third-party plugin, NBT editor, command, custom trade system or nested shulker exploit. Test on a staging server before a public SMP launch.
+- Abilities, structure terrain placement, multiplayer edge cases, and PvP balance need live testing.
 
-This branch is the active Paper port; the original Fabric project on `main` is preserved separately.
+The active Paper port is on `paper-plugin`; the original Fabric source on `main` is preserved separately.
