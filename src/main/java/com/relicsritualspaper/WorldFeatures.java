@@ -11,6 +11,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -320,6 +323,33 @@ public final class WorldFeatures implements Listener {
         p.sendTitle("§aRELIC CLAIMED",run.shrine.type.color()+run.shrine.type.displayName(),10,70,20);
         p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING,p.getLocation().add(0,1,0),80,1,1,1,.2);
         p.playSound(p.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,1,1);
+    }
+
+    @EventHandler public void onPlace(BlockPlaceEvent e) {
+        if(isProtectedShrineBlock(e.getBlockPlaced())) {
+            e.setCancelled(true);
+            e.getPlayer().sendMessage("§cYou cannot alter an ancient Trial shrine.");
+        }
+    }
+
+    @EventHandler public void onEntityExplode(EntityExplodeEvent e) {
+        e.blockList().removeIf(this::isProtectedShrineBlock);
+    }
+
+    @EventHandler public void onBlockExplode(BlockExplodeEvent e) {
+        e.blockList().removeIf(this::isProtectedShrineBlock);
+    }
+
+    private boolean isProtectedShrineBlock(Block block) {
+        Location loc=block.getLocation();
+        for(Shrine shrine:shrines.values()) {
+            if(!shrine.location.getWorld().equals(loc.getWorld()))continue;
+            int dx=Math.abs(loc.getBlockX()-shrine.location.getBlockX());
+            int dz=Math.abs(loc.getBlockZ()-shrine.location.getBlockZ());
+            int dy=loc.getBlockY()-shrine.location.getBlockY();
+            if(dx<=4&&dz<=4&&dy>=0&&dy<=7)return true;
+        }
+        return false;
     }
 
     @EventHandler public void onBreak(BlockBreakEvent e) {
