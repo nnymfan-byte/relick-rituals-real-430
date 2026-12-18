@@ -108,7 +108,7 @@ public final class AbilityManager {
 
     private void damage(Player source,LivingEntity target,double amount) {
         if(target instanceof Player victim) {
-            if(victim.getGameMode()==GameMode.CREATIVE||victim.getGameMode()==GameMode.SPECTATOR) return;
+            if(victim.getGameMode()==GameMode.CREATIVE||victim.getGameMode()==GameMode.SPECTATOR||!victim.getWorld().getPVP()) return;
             if(plugin.getConfig().getBoolean("settings.prevent-friendly-fire",false)) {
                 Team a=source.getServer().getScoreboardManager().getMainScoreboard().getEntryTeam(source.getName());
                 Team b=source.getServer().getScoreboardManager().getMainScoreboard().getEntryTeam(victim.getName());
