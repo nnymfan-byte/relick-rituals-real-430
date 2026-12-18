@@ -55,7 +55,12 @@ public final class RelicListener implements Listener {
         RelicType type=items.getType(e.getItem().getItemStack());if(type==null)return;
         java.util.UUID bound=items.getOwner(e.getItem().getItemStack());
         if(bound!=null&&!bound.equals(p.getUniqueId())){e.setCancelled(true);return;}
-        RelicType owned=relics.owned(p);if(owned!=null){e.setCancelled(true);p.sendMessage("§cYou already own "+owned.displayName()+".");}
+        RelicType owned=relics.owned(p);
+        if(owned!=null){
+            boolean alreadyCarrying=false;
+            for(ItemStack carried:p.getInventory().getContents())if(items.isRelic(carried)){alreadyCarrying=true;break;}
+            if(owned!=type||alreadyCarrying){e.setCancelled(true);p.sendMessage("§cYou already own "+owned.displayName()+".");}
+        }
     }
     @EventHandler public void onClick(InventoryClickEvent e){
         if(!(e.getWhoClicked() instanceof Player p)||p.getGameMode()==GameMode.CREATIVE)return;
