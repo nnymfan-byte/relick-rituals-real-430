@@ -126,7 +126,7 @@ public final class WorldFeatures implements Listener {
         w.getBlockAt(x,y+1,z).setType(p[2]);
         Block chestBlock=w.getBlockAt(x+1,y,z+1);chestBlock.setType(Material.CHEST);
         if(chestBlock.getState() instanceof Chest chest) {
-            chest.getBlockInventory().addItem(new ItemStack(ritualMaterial(type),2+random.nextInt(3)));
+            chest.getBlockInventory().addItem(new ItemStack(ritualMaterial(type),4+random.nextInt(3)));
             chest.getBlockInventory().addItem(new ItemStack(Material.BOOK,1));
             chest.getBlockInventory().addItem(new ItemStack(Material.GOLD_INGOT,1+random.nextInt(3)));
             chest.update();
@@ -272,9 +272,15 @@ public final class WorldFeatures implements Listener {
     }
 
     @EventHandler public void onBreak(BlockBreakEvent e) {
-        Shrine s=findShrine(e.getBlock().getLocation());
-        if(s!=null && (e.getBlock().getType()==Material.LODESTONE||isRune(e.getBlock().getType()))) {
-            e.setCancelled(true);e.getPlayer().sendMessage("§cThe ritual altar and runes are protected.");
+        Location block=e.getBlock().getLocation();
+        Shrine s=findShrine(block);
+        if(s==null) return;
+        int dx=Math.abs(block.getBlockX()-s.location.getBlockX());
+        int dz=Math.abs(block.getBlockZ()-s.location.getBlockZ());
+        int dy=block.getBlockY()-s.location.getBlockY();
+        if(dx<=4&&dz<=4&&dy>=0&&dy<=7) {
+            e.setCancelled(true);
+            e.getPlayer().sendMessage("§cThe ancient shrine is protected from mining.");
         }
     }
     private int count(Player p,Material m){int n=0;for(ItemStack i:p.getInventory().getContents())if(i!=null&&i.getType()==m)n+=i.getAmount();return n;}
