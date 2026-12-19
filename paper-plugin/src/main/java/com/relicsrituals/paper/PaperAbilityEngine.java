@@ -162,7 +162,20 @@ public final class PaperAbilityEngine implements Listener {
                         for(int i=0;i<active.size();i++){double angle=tick*.12+i*Math.PI*2/active.size();Location at=center.clone().add(Math.cos(angle)*1.15,Math.sin(angle*.7)*.25,Math.sin(angle)*1.15);active.get(i).teleport(at);}
                     }},0L,1L);
                     gravityOrbitTasks.put(id,task);p.sendMessage(ChatColor.DARK_PURPLE+"Gravity rocks ready — left-click to launch them.");particles(origin,Particle.CLOUD,25,1);
-                }else{LivingEntity e=target(p,25);if(e==null)return false;Vector v=origin.toVector().subtract(e.getLocation().toVector());if(v.lengthSquared()>0)e.setVelocity(v.normalize().multiply(1.8).setY(.45));}
+                }else{
+                    LivingEntity e=target(p,25);if(e==null)return false;
+                    final LivingEntity victim=e;
+                    new BukkitRunnable(){int ticks=0;public void run(){
+                        if(!victim.isValid()||victim.isDead()||victim.getWorld()!=p.getWorld()||!p.isOnline()||ticks++>=12){cancel();return;}
+                        Vector pull=p.getLocation().toVector().subtract(victim.getLocation().toVector());
+                        double distance=pull.length();
+                        if(distance<1.35){victim.setVelocity(new Vector(0,0,0));cancel();return;}
+                        Vector force=pull.normalize().multiply(Math.min(1.15,.48+distance*.035));
+                        force.setY(Math.max(.12,Math.min(.42,force.getY()+.18)));
+                        victim.setVelocity(force);
+                        victim.getWorld().spawnParticle(Particle.REVERSE_PORTAL,victim.getLocation().add(0,.9,0),5,.18,.28,.18,.02);
+                    }}.runTaskTimer(plugin,0L,1L);
+                }
             }
             case PHANTOM -> {
                 if(slot==0){p.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY,400,0,false,false,true));particles(origin,Particle.SMOKE,50,.8);}
