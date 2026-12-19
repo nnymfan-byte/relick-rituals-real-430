@@ -166,8 +166,11 @@ public final class PaperAbilityEngine implements Listener {
             }
             case PHANTOM -> {
                 if(slot==0){p.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY,400,0,false,false,true));particles(origin,Particle.SMOKE,50,.8);}
-                else{for(int i=0;i<3;i++){Location l=origin.clone().add(Math.cos(i*2.1)*2,0,Math.sin(i*2.1)*2);ArmorStand clone=w.spawn(l,ArmorStand.class,a->{a.setVisible(true);a.setGravity(false);a.setInvulnerable(true);a.setArms(true);a.setCustomName(ChatColor.DARK_PURPLE+p.getName());a.setCustomNameVisible(true);ItemStack head=new ItemStack(Material.PLAYER_HEAD);SkullMeta sm=(SkullMeta)head.getItemMeta();sm.setOwningPlayer(p);head.setItemMeta(sm);a.getEquipment().setHelmet(head);});Bukkit.getScheduler().runTaskLater(plugin,clone::remove,100);}
-                    p.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY,60,0,false,false,true));}
+                else{
+                    // The animated decoys are spawned and cleaned up by RelicCastAnimations.
+                    // Keep the real gameplay effect here, but do not create a second static set.
+                    p.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY,60,0,false,false,true));
+                }
             }
             case FROST -> {
                 if(slot==0){LivingEntity e=target(p,25);if(e==null)return false;freeze(e,200);particles(e.getLocation(),Particle.SNOWFLAKE,60,.8);}
