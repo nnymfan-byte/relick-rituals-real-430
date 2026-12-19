@@ -1,6 +1,7 @@
 package com.relicsrituals.paper;
 
 import org.bukkit.*;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.*;
@@ -21,6 +22,7 @@ public final class PaperAbilityEngine implements Listener {
     private final Map<UUID,Long> bloodDrainEnds = new HashMap<>();
     private final Map<UUID,Double> bloodCaps = new HashMap<>();
     private final Map<UUID,Long> bloodCapEnds = new HashMap<>();
+    private final Map<UUID,Double> bloodOriginalMax = new HashMap<>();
     private final Map<UUID,Long> playerFreezeEnds = new HashMap<>();
     private final Map<UUID,Map<String,Long>> cooldowns = new HashMap<>();
     private final Map<UUID,List<BlockDisplay>> gravityRocks = new HashMap<>();
@@ -56,9 +58,22 @@ public final class PaperAbilityEngine implements Listener {
     private void freeze(LivingEntity e,int ticks){
         e.setVelocity(new Vector(0,0,0));
         e.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,ticks,10,true,true,true));
-        e.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST,ticks,250,true,true,true));
         e.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS,ticks,5,true,true,true));
-        if(e instanceof Mob m){boolean old=m.hasAI();m.setAI(false);Bukkit.getScheduler().runTaskLater(plugin,()->{if(m.isValid())m.setAI(old);},ticks);}
+        if(e instanceof Player player){
+            UUID id=player.getUniqueId();
+            playerFreezeEnds.put(id,System.currentTimeMillis()+ticks*50L);
+            Bukkit.getScheduler().runTaskTimer(plugin,new BukkitRunnable(){int left=ticks;public void run(){
+                if(!player.isOnline()||left--<=0){playerFreezeEnds.remove(id);cancel();return;}
+                player.setVelocity(new Vector(0,0,0));
+            }},0L,1L);
+        }else if(e instanceof Mob m){
+            boolean old=m.hasAI();m.setAI(false);
+            BukkitRunnable hold=new BukkitRunnable(){int left=ticks;public void run(){
+                if(!m.isValid()||left--<=0){if(m.isValid())m.setAI(old);cancel();return;}
+                m.setVelocity(new Vector(0,0,0));
+            }};
+            hold.runTaskTimer(plugin,0L,1L);
+        }
     }
     public boolean launchGravityRocks(Player p){
         UUID id=p.getUniqueId();
@@ -106,7 +121,28 @@ public final class PaperAbilityEngine implements Listener {
             }
             case BLOOD -> {
                 if(slot==0){bloodDrainEnds.put(p.getUniqueId(),System.currentTimeMillis()+10000);p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH,200,0));p.sendMessage(ChatColor.RED+"Blood Drain actif : chaque 4 coups te rend 1 cœur pendant 10 secondes.");}
-                else{LivingEntity e=target(p,25);if(e==null)return false;double cap=e.getHealth();bloodCaps.put(e.getUniqueId(),cap);bloodCapEnds.put(e.getUniqueId(),System.currentTimeMillis()+5000);particles(e.getLocation(),Particle.DAMAGE_INDICATOR,30,.5);e.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING,100,0));}
+                else{
+                    LivingEntity e=target(p,25);if(e==null)return false;
+                    Attribute maxHealthAttribute=Attribute.MAX_HEALTH;
+                    var maxHealth=e.getAttribute(maxHealthAttribute);if(maxHealth==null)return false;
+                    UUID targetId=e.getUniqueId();
+                    bloodOriginalMax.putIfAbsent(targetId,maxHealth.getBaseValue());
+                    double cap=e.getHealth();
+                    long end=System.currentTimeMillis()+5000;
+                    bloodCaps.put(targetId,cap);bloodCapEnds.put(targetId,end);
+                    maxHealth.setBaseValue(Math.max(1.0,Math.min(maxHealth.getBaseValue(),cap)));
+                    e.setHealth(Math.min(e.getHealth(),maxHealth.getValue()));
+                    Bukkit.getScheduler().runTaskLater(plugin,()->{
+                        Long activeEnd=bloodCapEnds.get(targetId);
+                        if(activeEnd==null||System.currentTimeMillis()<activeEnd)return;
+                        var current=e.getAttribute(Attribute.MAX_HEALTH);
+                        Double original=bloodOriginalMax.remove(targetId);
+                        if(current!=null&&original!=null)current.setBaseValue(original);
+                        bloodCaps.remove(targetId);bloodCapEnds.remove(targetId);
+                    },100L);
+                    particles(e.getLocation(),Particle.DAMAGE_INDICATOR,30,.5);
+                    e.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING,100,0));
+                }
             }
             case GRAVITY -> {
                 if(slot==0){
@@ -171,6 +207,23 @@ public final class PaperAbilityEngine implements Listener {
         if(living.getHealth()+e.getAmount()>cap)e.setAmount(Math.max(0,cap-living.getHealth()));
     }
     @EventHandler public void onMove(PlayerMoveEvent e){
-        Long until=bloodCapEnds.get(e.getPlayer().getUniqueId());if(until!=null&&System.currentTimeMillis()>until){bloodCapEnds.remove(e.getPlayer().getUniqueId());bloodCaps.remove(e.getPlayer().getUniqueId());}
+        UUID id=e.getPlayer().getUniqueId();
+        Long freezeUntil=playerFreezeEnds.get(id);
+        if(freezeUntil!=null){
+            if(System.currentTimeMillis()<=freezeUntil){
+                Location from=e.getFrom(),to=e.getTo();
+                if(to!=null&&(from.getX()!=to.getX()||from.getY()!=to.getY()||from.getZ()!=to.getZ())){
+                    e.setTo(new Location(from.getWorld(),from.getX(),from.getY(),from.getZ(),to.getYaw(),to.getPitch()));
+                }
+                e.getPlayer().setVelocity(new Vector(0,0,0));
+            }else playerFreezeEnds.remove(id);
+        }
+        Long until=bloodCapEnds.get(id);
+        if(until!=null&&System.currentTimeMillis()>until){
+            bloodCapEnds.remove(id);bloodCaps.remove(id);
+            Double original=bloodOriginalMax.remove(id);
+            var attribute=e.getPlayer().getAttribute(Attribute.MAX_HEALTH);
+            if(original!=null&&attribute!=null)attribute.setBaseValue(original);
+        }
     }
 }
