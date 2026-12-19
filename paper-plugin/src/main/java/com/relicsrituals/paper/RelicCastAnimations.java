@@ -39,6 +39,7 @@ public final class RelicCastAnimations {
         final Vector side = new Vector(-forward.getZ(), 0, forward.getX());
 
         world.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_ENDERMAN_TELEPORT, .55f, slot == 0 ? 1.35f : .85f);
+        play3DAbilityModel(plugin, player, type, slot);
 
         new BukkitRunnable() {
             int tick = 0;
@@ -246,6 +247,156 @@ public final class RelicCastAnimations {
                 age++;
             }
         }.runTaskTimer(plugin, 0L, 1L);
+    }
+
+
+    /**
+     * Builds a short-lived, client-rendered voxel sculpture for every non-Time-Stop cast.
+     * The pieces are real BlockDisplay entities, animated in 3D and always cleaned up.
+     */
+    private static void play3DAbilityModel(JavaPlugin plugin, Player player, RelicType type, int slot) {
+        final World world = player.getWorld();
+        Vector direction = player.getLocation().getDirection().setY(0).normalize();
+        if (direction.lengthSquared() < 0.001) direction = new Vector(0, 0, 1);
+        final Vector forward = direction;
+        final Vector right = new Vector(-forward.getZ(), 0, forward.getX());
+        final Location origin = player.getLocation().clone().add(forward.clone().multiply(slot == 0 ? 2.4 : 3.2)).add(0, 1.0, 0);
+        final java.util.List<BlockDisplay> displays = new java.util.ArrayList<>();
+        final java.util.List<Vector> offsets = new java.util.ArrayList<>();
+        Material primary;
+        Material secondary;
+        switch (type) {
+            case VOID -> { primary = Material.OBSIDIAN; secondary = Material.CRYING_OBSIDIAN; }
+            case STORM -> { primary = Material.LIGHTNING_ROD; secondary = Material.COPPER_BLOCK; }
+            case BLOOD -> { primary = Material.REDSTONE_BLOCK; secondary = Material.NETHER_WART_BLOCK; }
+            case GRAVITY -> { primary = Material.DEEPSLATE; secondary = Material.POLISHED_BLACKSTONE; }
+            case PHANTOM -> { primary = Material.AMETHYST_BLOCK; secondary = Material.PURPUR_BLOCK; }
+            case FROST -> { primary = Material.PACKED_ICE; secondary = Material.BLUE_ICE; }
+            case EMBER -> { primary = Material.MAGMA_BLOCK; secondary = Material.NETHER_BRICKS; }
+            case ECHO -> { primary = Material.SCULK; secondary = Material.CYAN_STAINED_GLASS; }
+            case AEGIS -> { primary = Material.GOLD_BLOCK; secondary = Material.QUARTZ_BLOCK; }
+            case NATURE -> { primary = Material.MOSS_BLOCK; secondary = Material.MANGROVE_ROOTS; }
+            default -> { primary = Material.CLOCK; secondary = Material.AMETHYST_BLOCK; }
+        }
+
+        // Every ability gets its own silhouette, not a shared particle ring.
+        if (type == RelicType.VOID && slot == 1) {
+            addRingOffsets(offsets, 22, 1.35, 0.0);
+            addRingOffsets(offsets, 16, .72, .35);
+            for (int i=0;i<8;i++) offsets.add(new Vector(Math.cos(i*Math.PI/4)*.38, (i-3.5)*.18, Math.sin(i*Math.PI/4)*.38));
+        } else if ((type == RelicType.EMBER || type == RelicType.FROST || type == RelicType.NATURE) && slot == 0) {
+            for (int i=0;i<12;i++) {
+                double a=i*Math.PI/6;
+                for (int y=0;y<5;y++) offsets.add(new Vector(Math.cos(a)*1.05, y*.48-.9, Math.sin(a)*1.05));
+            }
+        } else if (type == RelicType.AEGIS && slot == 0) {
+            addRingOffsets(offsets, 24, 1.15, 0);
+            addRingOffsets(offsets, 18, .82, .65);
+            for(int y=0;y<5;y++) offsets.add(new Vector(0,y*.35-0.7,0));
+        } else if (type == RelicType.AEGIS && slot == 1) {
+            for(int i=0;i<6;i++) {
+                double x=(i-2.5)*.48;
+                for(int y=0;y<5;y++) offsets.add(new Vector(x,1.7-y*.42,0));
+            }
+        } else if (type == RelicType.NATURE && slot == 1) {
+            for(int i=0;i<9;i++) {
+                double a=i*Math.PI*2/9;
+                offsets.add(new Vector(Math.cos(a)*.35,0,Math.sin(a)*.35));
+                offsets.add(new Vector(Math.cos(a)*.75,.55,Math.sin(a)*.75));
+                offsets.add(new Vector(Math.cos(a)*1.2,1.0,Math.sin(a)*1.2));
+            }
+            for(int y=0;y<5;y++) offsets.add(new Vector(0,y*.42,0));
+        } else if (type == RelicType.PHANTOM && slot == 1) {
+            for(int i=0;i<3;i++) {
+                double a=i*Math.PI*2/3;
+                double x=Math.cos(a)*1.15, z=Math.sin(a)*1.15;
+                for(int y=0;y<4;y++) offsets.add(new Vector(x,y*.42-.65,z));
+                offsets.add(new Vector(x,.95,z));
+                offsets.add(new Vector(x+.25,.15,z));
+                offsets.add(new Vector(x-.25,.15,z));
+            }
+        } else if (type == RelicType.BLOOD) {
+            for(int y=0;y<5;y++) {
+                double width=(y==0||y==4)?.28:.68;
+                for(int x=-2;x<=2;x++) for(int z=-1;z<=1;z++)
+                    if(Math.abs(x)*.28<=width && (y!=4 || Math.abs(x)<2))
+                        offsets.add(new Vector(x*.28,y*.32-.55,z*.28));
+            }
+            addRingOffsets(offsets, 16, 1.0, .1);
+        } else if (type == RelicType.GRAVITY) {
+            for(int i=0;i<7;i++) {
+                double a=i*Math.PI*2/7;
+                offsets.add(new Vector(Math.cos(a)*1.35,Math.sin(a*2)*.45,Math.sin(a)*1.35));
+            }
+            offsets.add(new Vector(0,0,0));
+        } else if (type == RelicType.STORM) {
+            for(int y=0;y<7;y++) {
+                double x=(y%2==0?-.22:.22);
+                offsets.add(new Vector(x,y*.42-.9,0));
+                offsets.add(new Vector(-x,y*.42-.9,.22));
+            }
+            addRingOffsets(offsets, 18, 1.0, .25);
+        } else if (type == RelicType.ECHO) {
+            addRingOffsets(offsets, 20, .65, -.55);
+            addRingOffsets(offsets, 24, 1.15, 0);
+            addRingOffsets(offsets, 28, 1.65, .55);
+        } else if (type == RelicType.TIME) {
+            addRingOffsets(offsets, 24, 1.4, 0);
+            for(int y=0;y<6;y++) offsets.add(new Vector(0,y*.32-.8,0));
+        } else {
+            addRingOffsets(offsets, 20, .85, 0);
+            for(int i=0;i<8;i++) offsets.add(new Vector(Math.cos(i*Math.PI/4)*.55,Math.sin(i*Math.PI/4)*.55,0));
+        }
+
+        for (int i=0;i<offsets.size();i++) {
+            Vector v=offsets.get(i);
+            Location at=origin.clone().add(right.clone().multiply(v.getX())).add(v.getY(),0,0)
+                    .add(forward.clone().multiply(v.getZ()));
+            Material block=(i%4==0)?secondary:primary;
+            float scale=(type==RelicType.STORM && block==Material.LIGHTNING_ROD)?.38f:.42f;
+            displays.add(world.spawn(at, BlockDisplay.class, d -> {
+                d.setBlock(block.createBlockData());
+                d.setTransformation(new Transformation(new Vector3f(-scale/2f,-scale/2f,-scale/2f),
+                        new Quaternionf(),new Vector3f(scale,scale,scale),new Quaternionf()));
+                d.setPersistent(false); d.setInvulnerable(true); d.setGravity(false); d.setShadowRadius(0);
+                d.setViewRange(1.2f);
+            }));
+        }
+
+        new BukkitRunnable() {
+            int age=0;
+            @Override public void run() {
+                if (!player.isOnline() || player.getWorld()!=world || age>=52) {
+                    displays.forEach(d->{if(d.isValid()) d.remove();});
+                    cancel(); return;
+                }
+                double growth=Math.min(1.0,(age+1)/10.0);
+                double rotation=(type==RelicType.PHANTOM?-.035:.045)*age;
+                for(int i=0;i<displays.size();i++) {
+                    BlockDisplay d=displays.get(i);
+                    if(!d.isValid()) continue;
+                    Vector v=offsets.get(i).clone().multiply(growth);
+                    double x=v.getX()*Math.cos(rotation)-v.getZ()*Math.sin(rotation);
+                    double z=v.getX()*Math.sin(rotation)+v.getZ()*Math.cos(rotation);
+                    Location at=origin.clone().add(right.clone().multiply(x)).add(v.getY(),0,0)
+                            .add(forward.clone().multiply(z));
+                    if(age<12) at.add(0,-(12-age)*.045,0);
+                    d.teleport(at);
+                }
+                if(age==10) world.playSound(origin,org.bukkit.Sound.BLOCK_AMETHYST_BLOCK_RESONATE,.8f,1.2f);
+                if(age%5==0) world.spawnParticle(type==RelicType.FROST?Particle.SNOWFLAKE:
+                        type==RelicType.EMBER?Particle.FLAME:type==RelicType.STORM?Particle.ELECTRIC_SPARK:
+                        type==RelicType.NATURE?Particle.HAPPY_VILLAGER:Particle.END_ROD,origin,8,.5,.6,.5,.015);
+                age++;
+            }
+        }.runTaskTimer(plugin,0L,1L);
+    }
+
+    private static void addRingOffsets(java.util.List<Vector> offsets, int points, double radius, double y) {
+        for(int i=0;i<points;i++) {
+            double a=Math.PI*2*i/points;
+            offsets.add(new Vector(Math.cos(a)*radius,y,Math.sin(a)*radius));
+        }
     }
 
     private static BlockDisplay clockBlock(World world, Location at, Material material, float scale) {
