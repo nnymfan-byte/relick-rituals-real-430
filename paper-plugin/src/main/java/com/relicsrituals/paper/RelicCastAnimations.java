@@ -276,7 +276,7 @@ public final class RelicCastAnimations {
             case ECHO -> { primary = Material.SCULK; secondary = Material.CYAN_STAINED_GLASS; }
             case AEGIS -> { primary = Material.GOLD_BLOCK; secondary = Material.QUARTZ_BLOCK; }
             case NATURE -> { primary = Material.MOSS_BLOCK; secondary = Material.MANGROVE_ROOTS; }
-            default -> { primary = Material.CLOCK; secondary = Material.AMETHYST_BLOCK; }
+            default -> { primary = Material.GOLD_BLOCK; secondary = Material.AMETHYST_BLOCK; }
         }
 
         // Every ability gets its own silhouette, not a shared particle ring.
