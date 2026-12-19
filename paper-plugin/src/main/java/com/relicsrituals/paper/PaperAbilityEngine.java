@@ -14,6 +14,8 @@ import org.bukkit.potion.*;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.*;
 import org.bukkit.util.Vector;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import java.util.*;
 
 public final class PaperAbilityEngine implements Listener {
@@ -151,7 +153,7 @@ public final class PaperAbilityEngine implements Listener {
                     for(int x=-2;x<=2&&blocks.size()<3;x++)for(int y=-1;y<=2&&blocks.size()<3;y++)for(int z=-2;z<=2&&blocks.size()<3;z++){Block q=b.getRelative(x,y,z);if(q.getType()!=Material.AIR&&q.getType()!=Material.BEDROCK&&!q.isLiquid())blocks.add(q);}
                     if(blocks.isEmpty())return false;
                     List<BlockDisplay> displays=new ArrayList<>();
-                    for(Block q:blocks){BlockData data=q.getBlockData().clone();q.setType(Material.AIR);BlockDisplay display=w.spawn(origin.clone().add(0,1,0),BlockDisplay.class,d->{d.setBlock(data);d.setPersistent(false);});displays.add(display);}
+                    for(Block q:blocks){BlockData data=q.getBlockData().clone();q.setType(Material.AIR);BlockDisplay display=w.spawn(origin.clone().add(0,1,0),BlockDisplay.class,d->{d.setBlock(data);d.setPersistent(false);d.setTransformation(new Transformation(new Vector3f(),new Quaternionf(),new Vector3f(.4f,.4f,.4f),new Quaternionf()));});displays.add(display);}
                     UUID id=p.getUniqueId();gravityRocks.put(id,displays);
                     int task=Bukkit.getScheduler().scheduleSyncRepeatingTask(plugin,new Runnable(){int tick=0;public void run(){
                         List<BlockDisplay> active=gravityRocks.get(id);Player owner=Bukkit.getPlayer(id);
