@@ -180,9 +180,20 @@ public final class PaperAbilityEngine implements Listener {
             case PHANTOM -> {
                 if(slot==0){p.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY,400,0,false,false,true));particles(origin,Particle.SMOKE,50,.8);}
                 else{
-                    // The animated decoys are spawned and cleaned up by RelicCastAnimations.
-                    // Keep the real gameplay effect here, but do not create a second static set.
-                    p.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY,60,0,false,false,true));
+                    Block targetBlock=p.getTargetBlockExact(20);
+                    if(targetBlock==null)return false;
+                    Location destination=targetBlock.getLocation().add(.5,1.05,.5);
+                    if(!destination.getBlock().isPassable()||!destination.clone().add(0,1,0).getBlock().isPassable())return false;
+                    Location departure=p.getLocation().clone();
+                    w.spawnParticle(Particle.REVERSE_PORTAL,departure.add(0,1,0),55,.55,.8,.55,.08);
+                    w.playSound(departure,Sound.ENTITY_ENDERMAN_TELEPORT,1f,.75f);
+                    destination.setYaw(p.getLocation().getYaw());
+                    destination.setPitch(p.getLocation().getPitch());
+                    if(!p.teleport(destination))return false;
+                    p.setFallDistance(0);
+                    w.spawnParticle(Particle.REVERSE_PORTAL,destination.clone().add(0,1,0),65,.65,.9,.65,.1);
+                    w.spawnParticle(Particle.SOUL,destination.clone().add(0,1,0),24,.35,.55,.35,.04);
+                    w.playSound(destination,Sound.ENTITY_ENDERMAN_TELEPORT,1f,1.45f);
                 }
             }
             case FROST -> {
