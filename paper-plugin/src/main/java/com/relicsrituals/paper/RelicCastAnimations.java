@@ -445,7 +445,7 @@ public final class RelicCastAnimations {
         new BukkitRunnable() {
             int age = 0;
             @Override public void run() {
-                if (!player.isOnline() || player.getWorld() != world || age++ >= 100) {
+                if (!player.isOnline() || player.getWorld() != world || age++ >= 60) {
                     clones.forEach(clone -> { if (clone.isValid()) clone.remove(); });
                     cancel(); return;
                 }
