@@ -426,14 +426,9 @@ public final class RelicCastAnimations {
         java.util.List<ArmorStand> clones = new java.util.ArrayList<>();
         for (int i = 0; i < 3; i++) {
             ArmorStand clone = world.spawn(player.getLocation(), ArmorStand.class, stand -> {
-                stand.setArms(true);
-                stand.setBasePlate(false);
-                stand.setGravity(false);
-                stand.setInvulnerable(true);
-                stand.setSilent(true);
-                stand.setCollidable(false);
-                stand.setCanPickupItems(false);
-                stand.setPersistent(false);
+                stand.setArms(true); stand.setBasePlate(false); stand.setGravity(false);
+                stand.setInvulnerable(true); stand.setSilent(true); stand.setCollidable(false);
+                stand.setCanPickupItems(false); stand.setPersistent(false);
             });
             EntityEquipment equipment = clone.getEquipment();
             if (equipment != null) {
@@ -443,36 +438,29 @@ public final class RelicCastAnimations {
                 ItemStack head = new ItemStack(Material.PLAYER_HEAD);
                 SkullMeta skull = (SkullMeta) head.getItemMeta();
                 skull.setOwningPlayer(Bukkit.getOfflinePlayer(player.getUniqueId()));
-                head.setItemMeta(skull);
-                equipment.setHelmet(head);
+                head.setItemMeta(skull); equipment.setHelmet(head);
             }
             clones.add(clone);
         }
         new BukkitRunnable() {
             int age = 0;
             @Override public void run() {
-                if (!player.isOnline() || player.getWorld() != world || age++ >= 48) {
-                    clones.forEach(ArmorStand::remove);
-                    cancel();
-                    return;
+                if (!player.isOnline() || player.getWorld() != world || age++ >= 100) {
+                    clones.forEach(clone -> { if (clone.isValid()) clone.remove(); });
+                    cancel(); return;
                 }
-                Location base = player.getLocation();
-                Vector look = base.getDirection().setY(0).normalize();
-                if (look.lengthSquared() < .001) look = new Vector(0, 0, 1);
-                Vector right = new Vector(-look.getZ(), 0, look.getX());
-                for (int i = 0; i < clones.size(); i++) {
-                    ArmorStand stand = clones.get(i);
-                    if (!stand.isValid()) continue;
-                    double phase = age * .16 + i * Math.PI * 2 / 3;
-                    Vector offset = right.clone().multiply(Math.cos(phase) * 2.25)
-                            .add(look.clone().multiply(Math.sin(phase) * 1.25));
-                    Location dest = base.clone().add(offset);
-                    dest.setYaw(base.getYaw());
-                    dest.setPitch(0);
-                    stand.teleport(dest);
-                    if (age % 4 == 0) {
-                        world.spawnParticle(Particle.REVERSE_PORTAL, dest.clone().add(0, 1, 0), 4, .22, .45, .22, .015);
-                        world.spawnParticle(Particle.SOUL, dest.clone().add(0, 1, 0), 2, .16, .35, .16, .01);
+                if (age == 1 || age % 10 == 0) {
+                    for (int i = 0; i < clones.size(); i++) {
+                        ArmorStand stand = clones.get(i);
+                        if (!stand.isValid()) continue;
+                        Location dest = findPhantomSpot(player, i);
+                        if (dest == null) continue;
+                        dest.setYaw((float)(Math.random() * 360.0 - 180.0)); dest.setPitch(0);
+                        world.spawnParticle(Particle.REVERSE_PORTAL, stand.getLocation().add(0,1,0), 14,.3,.55,.3,.04);
+                        stand.teleport(dest);
+                        world.spawnParticle(Particle.REVERSE_PORTAL, dest.clone().add(0,1,0), 18,.35,.65,.35,.05);
+                        world.spawnParticle(Particle.SOUL, dest.clone().add(0,1,0), 8,.22,.45,.22,.025);
+                        world.playSound(dest, org.bukkit.Sound.ENTITY_ENDERMAN_TELEPORT, .55f, 1.35f + i * .12f);
                     }
                 }
             }
@@ -480,6 +468,23 @@ public final class RelicCastAnimations {
         world.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_WITHER_SPAWN, .45f, 1.7f);
     }
 
+    private static Location findPhantomSpot(Player player, int cloneIndex) {
+        Location base = player.getLocation();
+        for (int attempt = 0; attempt < 18; attempt++) {
+            double angle = Math.random() * Math.PI * 2.0 + cloneIndex * 2.094;
+            double radius = 4.0 + Math.random() * 16.0;
+            int x = base.getBlockX() + (int)Math.round(Math.cos(angle) * radius);
+            int z = base.getBlockZ() + (int)Math.round(Math.sin(angle) * radius);
+            int y = base.getBlockY() + (int)Math.round(Math.random() * 6.0 - 3.0);
+            for (int dy = -3; dy <= 3; dy++) {
+                Location feet = new Location(base.getWorld(), x + .5, y + dy, z + .5);
+                if (feet.distanceSquared(base) > 400.0) continue;
+                if (feet.getBlock().isPassable() && feet.clone().add(0,1,0).getBlock().isPassable()
+                        && feet.clone().subtract(0,1,0).getBlock().getType().isSolid()) return feet;
+            }
+        }
+        return null;
+    }
     private static void giantClock(World world, Location center, Vector forward, int tick) {
         Vector right = new Vector(-forward.getZ(), 0, forward.getX());
         double radius = 100.0;
