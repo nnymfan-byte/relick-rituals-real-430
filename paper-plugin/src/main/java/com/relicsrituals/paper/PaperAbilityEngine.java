@@ -164,17 +164,24 @@ public final class PaperAbilityEngine implements Listener {
                     gravityOrbitTasks.put(id,task);p.sendMessage(ChatColor.DARK_PURPLE+"Gravity rocks ready — left-click to launch them.");particles(origin,Particle.CLOUD,25,1);
                 }else{
                     LivingEntity e=target(p,25);if(e==null)return false;
-                    final LivingEntity victim=e;
-                    new BukkitRunnable(){int ticks=0;public void run(){
-                        if(!victim.isValid()||victim.isDead()||victim.getWorld()!=p.getWorld()||!p.isOnline()||ticks++>=12){cancel();return;}
-                        Vector pull=p.getLocation().toVector().subtract(victim.getLocation().toVector());
-                        double distance=pull.length();
-                        if(distance<1.35){victim.setVelocity(new Vector(0,0,0));cancel();return;}
-                        Vector force=pull.normalize().multiply(Math.min(1.15,.48+distance*.035));
-                        force.setY(Math.max(.12,Math.min(.42,force.getY()+.18)));
-                        victim.setVelocity(force);
-                        victim.getWorld().spawnParticle(Particle.REVERSE_PORTAL,victim.getLocation().add(0,.9,0),5,.18,.28,.18,.02);
-                    }}.runTaskTimer(plugin,0L,1L);
+                    Location yankFrom=e.getLocation().clone();
+                    Vector facing=p.getLocation().getDirection().setY(0);
+                    if(facing.lengthSquared()<0.001)facing=new Vector(0,0,1);
+                    facing.normalize();
+                    Location yankTo=p.getLocation().clone().add(facing.multiply(2.2));
+                    yankTo.setYaw(e.getLocation().getYaw());
+                    yankTo.setPitch(e.getLocation().getPitch());
+                    if(!yankTo.getBlock().isPassable()||!yankTo.clone().add(0,1,0).getBlock().isPassable()){
+                        yankTo=p.getLocation().clone().add(0,0.2,0);
+                        if(!yankTo.getBlock().isPassable()||!yankTo.clone().add(0,1,0).getBlock().isPassable())return false;
+                    }
+                    w.spawnParticle(Particle.REVERSE_PORTAL,yankFrom.add(0,.9,0),35,.45,.65,.45,.08);
+                    if(!e.teleport(yankTo))return false;
+                    e.setVelocity(new Vector(0,0,0));
+                    e.setFallDistance(0);
+                    w.spawnParticle(Particle.REVERSE_PORTAL,yankTo.clone().add(0,.9,0),45,.5,.7,.5,.1);
+                    w.spawnParticle(Particle.SOUL,yankTo.clone().add(0,.9,0),16,.25,.4,.25,.04);
+                    w.playSound(yankTo,Sound.ENTITY_ENDERMAN_TELEPORT,1f,.65f);
                 }
             }
             case PHANTOM -> {
