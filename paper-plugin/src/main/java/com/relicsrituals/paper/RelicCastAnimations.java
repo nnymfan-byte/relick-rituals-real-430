@@ -39,7 +39,7 @@ public final class RelicCastAnimations {
         final Vector side = new Vector(-forward.getZ(), 0, forward.getX());
 
         world.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_ENDERMAN_TELEPORT, .55f, slot == 0 ? 1.35f : .85f);
-        play3DAbilityModel(plugin, player, type, slot);
+        if (!(type == RelicType.PHANTOM && slot == 1)) play3DAbilityModel(plugin, player, type, slot);
 
         new BukkitRunnable() {
             int tick = 0;
@@ -101,12 +101,12 @@ public final class RelicCastAnimations {
                         if (slot == 0) { // Vanish: inward smoke collapse.
                             ring(world, c, 1.5 - p * 1.25, 22, spin, Particle.SMOKE);
                             spiral(world, c, -spin, Particle.SOUL, 3, .85);
-                        } else { // Equipped decoys that mirror the caster briefly.
-                            if (tick == 0) spawnPhantomClones(plugin, player, world);
-                            ring(world, c, 1.8 + Math.sin(p * Math.PI) * .35, 36, spin, Particle.REVERSE_PORTAL);
-                            if (tick % 3 == 0) {
-                                world.spawnParticle(Particle.SOUL, c, 12, .8, .65, .8, .035);
-                                world.spawnParticle(Particle.SMOKE, c, 8, .65, .45, .65, .025);
+                        } else { // Phantom teleport arrival: expanding portal and soul burst.
+                            ring(world, c, .35 + p * 1.55, 36, spin, Particle.REVERSE_PORTAL);
+                            verticalRing(world, c, .55 + p * .75, -spin, Particle.PORTAL);
+                            if (tick % 2 == 0) {
+                                world.spawnParticle(Particle.SOUL, c, 10, .45, .7, .45, .04);
+                                world.spawnParticle(Particle.REVERSE_PORTAL, c, 12, .55, .8, .55, .06);
                             }
                         }
                     }
@@ -422,69 +422,6 @@ public final class RelicCastAnimations {
         }
     }
 
-    private static void spawnPhantomClones(JavaPlugin plugin, Player player, World world) {
-        java.util.List<ArmorStand> clones = new java.util.ArrayList<>();
-        for (int i = 0; i < 3; i++) {
-            ArmorStand clone = world.spawn(player.getLocation(), ArmorStand.class, stand -> {
-                stand.setArms(true); stand.setBasePlate(false); stand.setGravity(false);
-                stand.setInvulnerable(true); stand.setSilent(true); stand.setCollidable(false);
-                stand.setCanPickupItems(false); stand.setPersistent(false);
-            });
-            EntityEquipment equipment = clone.getEquipment();
-            if (equipment != null) {
-                equipment.setArmorContents(player.getInventory().getArmorContents());
-                equipment.setItemInMainHand(player.getInventory().getItemInMainHand().clone());
-                equipment.setItemInOffHand(player.getInventory().getItemInOffHand().clone());
-                ItemStack head = new ItemStack(Material.PLAYER_HEAD);
-                SkullMeta skull = (SkullMeta) head.getItemMeta();
-                skull.setOwningPlayer(Bukkit.getOfflinePlayer(player.getUniqueId()));
-                head.setItemMeta(skull); equipment.setHelmet(head);
-            }
-            clones.add(clone);
-        }
-        new BukkitRunnable() {
-            int age = 0;
-            @Override public void run() {
-                if (!player.isOnline() || player.getWorld() != world || age++ >= 60) {
-                    clones.forEach(clone -> { if (clone.isValid()) clone.remove(); });
-                    cancel(); return;
-                }
-                if (age == 1 || age % 10 == 0) {
-                    for (int i = 0; i < clones.size(); i++) {
-                        ArmorStand stand = clones.get(i);
-                        if (!stand.isValid()) continue;
-                        Location dest = findPhantomSpot(player, i);
-                        if (dest == null) continue;
-                        dest.setYaw((float)(Math.random() * 360.0 - 180.0)); dest.setPitch(0);
-                        world.spawnParticle(Particle.REVERSE_PORTAL, stand.getLocation().add(0,1,0), 14,.3,.55,.3,.04);
-                        stand.teleport(dest);
-                        world.spawnParticle(Particle.REVERSE_PORTAL, dest.clone().add(0,1,0), 18,.35,.65,.35,.05);
-                        world.spawnParticle(Particle.SOUL, dest.clone().add(0,1,0), 8,.22,.45,.22,.025);
-                        world.playSound(dest, org.bukkit.Sound.ENTITY_ENDERMAN_TELEPORT, .55f, 1.35f + i * .12f);
-                    }
-                }
-            }
-        }.runTaskTimer(plugin, 0L, 1L);
-        world.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_WITHER_SPAWN, .45f, 1.7f);
-    }
-
-    private static Location findPhantomSpot(Player player, int cloneIndex) {
-        Location base = player.getLocation();
-        for (int attempt = 0; attempt < 18; attempt++) {
-            double angle = Math.random() * Math.PI * 2.0 + cloneIndex * 2.094;
-            double radius = 4.0 + Math.random() * 16.0;
-            int x = base.getBlockX() + (int)Math.round(Math.cos(angle) * radius);
-            int z = base.getBlockZ() + (int)Math.round(Math.sin(angle) * radius);
-            int y = base.getBlockY() + (int)Math.round(Math.random() * 6.0 - 3.0);
-            for (int dy = -3; dy <= 3; dy++) {
-                Location feet = new Location(base.getWorld(), x + .5, y + dy, z + .5);
-                if (feet.distanceSquared(base) > 400.0) continue;
-                if (feet.getBlock().isPassable() && feet.clone().add(0,1,0).getBlock().isPassable()
-                        && feet.clone().subtract(0,1,0).getBlock().getType().isSolid()) return feet;
-            }
-        }
-        return null;
-    }
     private static void giantClock(World world, Location center, Vector forward, int tick) {
         Vector right = new Vector(-forward.getZ(), 0, forward.getX());
         double radius = 100.0;
