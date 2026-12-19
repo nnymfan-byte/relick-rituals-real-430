@@ -169,7 +169,7 @@ public final class RelicsRitualsPlugin extends JavaPlugin implements Listener, C
 
     @EventHandler public void onAbility(PlayerAnimationEvent event) {
         Player p=event.getPlayer(); RelicType type=relic(p.getInventory().getItemInOffHand());
-        if(type!=null&&!p.isDead()){if(type==RelicType.GRAVITY&&abilityEngine.launchGravityRocks(p))return;useAbility(p,type,p.isSneaking()?1:0);}
+        if(type!=null&&!p.isDead()){if(type==RelicType.GRAVITY){abilityEngine.launchGravityRocks(p);return;}useAbility(p,type,p.isSneaking()?1:0);}
     }
     @EventHandler public void onInteract(PlayerInteractEvent e) {
         if(e.getHand()!=EquipmentSlot.HAND||(e.getAction()!=Action.RIGHT_CLICK_AIR&&e.getAction()!=Action.RIGHT_CLICK_BLOCK))return;
