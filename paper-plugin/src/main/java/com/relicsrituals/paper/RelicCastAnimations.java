@@ -5,6 +5,10 @@ import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.BlockDisplay;
+import org.bukkit.util.Transformation;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
@@ -23,6 +27,10 @@ public final class RelicCastAnimations {
     private RelicCastAnimations() {}
 
     public static void play(JavaPlugin plugin, Player player, RelicType type, int slot) {
+        if (type == RelicType.TIME && slot == 0) {
+            playTimeStopClock(plugin, player);
+            return;
+        }
         final World world = player.getWorld();
         final Location start = player.getLocation().clone().add(0, 1.0, 0);
         Vector flat = player.getLocation().getDirection().setY(0).normalize();
@@ -170,6 +178,97 @@ public final class RelicCastAnimations {
                 tick++;
             }
         }.runTaskTimer(plugin, 0L, 1L);
+    }
+
+    /**
+     * A real, client-rendered clock made from BlockDisplay entities.
+     * It stays visible for the full 8-second Time Stop, then collapses.
+     */
+    private static void playTimeStopClock(JavaPlugin plugin, Player player) {
+        final World world = player.getWorld();
+        final Vector forward = player.getLocation().getDirection().setY(0).normalize();
+        if (forward.lengthSquared() < .001) forward.setZ(1);
+        final Vector right = new Vector(-forward.getZ(), 0, forward.getX());
+        final Location center = player.getLocation().clone().add(forward.clone().multiply(10)).add(0, 10, 0);
+        final java.util.List<BlockDisplay> all = new java.util.ArrayList<>();
+        final java.util.List<BlockDisplay> minuteHand = new java.util.ArrayList<>();
+        final java.util.List<BlockDisplay> hourHand = new java.util.ArrayList<>();
+        final double radius = 28.0;
+
+        // Main clock ring: actual glowing block geometry, not distant particles.
+        for (int i = 0; i < 48; i++) {
+            double a = Math.PI * 2 * i / 48.0;
+            Location at = center.clone().add(right.clone().multiply(Math.cos(a) * radius))
+                    .add(0, Math.sin(a) * radius, 0);
+            all.add(clockBlock(world, at, i % 4 == 0 ? Material.GOLD_BLOCK : Material.AMETHYST_BLOCK,
+                    i % 4 == 0 ? .85f : .48f));
+        }
+        // Twelve raised hour marks.
+        for (int i = 0; i < 12; i++) {
+            double a = Math.PI * 2 * i / 12.0;
+            Location at = center.clone().add(right.clone().multiply(Math.cos(a) * (radius - 2.0)))
+                    .add(0, Math.sin(a) * (radius - 2.0), 0);
+            all.add(clockBlock(world, at, Material.CRYING_OBSIDIAN, .9f));
+        }
+        for (int i = 0; i < 8; i++) {
+            minuteHand.add(clockBlock(world, center, Material.SEA_LANTERN, .55f));
+        }
+        for (int i = 0; i < 5; i++) {
+            hourHand.add(clockBlock(world, center, Material.GOLD_BLOCK, .8f));
+        }
+
+        world.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_BEACON_ACTIVATE, 1.5f, .55f);
+        world.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_END_PORTAL_SPAWN, .8f, .7f);
+
+        new BukkitRunnable() {
+            int age = 0;
+            @Override public void run() {
+                if (!player.isOnline() || player.getWorld() != world || age >= 160) {
+                    all.forEach(d -> { if (d.isValid()) d.remove(); });
+                    minuteHand.forEach(d -> { if (d.isValid()) d.remove(); });
+                    hourHand.forEach(d -> { if (d.isValid()) d.remove(); });
+                    if (player.isOnline() && player.getWorld() == world) {
+                        world.spawnParticle(Particle.FLASH, center, 2);
+                        world.spawnParticle(Particle.REVERSE_PORTAL, center, 90, 4, 4, 4, .08);
+                        world.playSound(center, org.bukkit.Sound.BLOCK_BEACON_DEACTIVATE, 1.2f, .65f);
+                    }
+                    cancel();
+                    return;
+                }
+                // The hands spin during the opening, then lock when time is frozen.
+                double sweep = age < 20 ? age * .32 : 20 * .32;
+                placeClockHand(minuteHand, center, right, sweep, radius - 3.2);
+                placeClockHand(hourHand, center, right, -sweep * .21 + Math.PI / 2, radius * .58);
+                if (age < 20 && age % 2 == 0) {
+                    world.spawnParticle(Particle.END_ROD, center, 18, 2.5, 2.5, 2.5, .025);
+                }
+                if (age % 20 == 0) world.playSound(center, org.bukkit.Sound.BLOCK_AMETHYST_BLOCK_CHIME, .45f, .55f + age / 320f);
+                age++;
+            }
+        }.runTaskTimer(plugin, 0L, 1L);
+    }
+
+    private static BlockDisplay clockBlock(World world, Location at, Material material, float scale) {
+        return world.spawn(at, BlockDisplay.class, display -> {
+            display.setBlock(material.createBlockData());
+            display.setTransformation(new Transformation(
+                    new Vector3f(-scale / 2f, -scale / 2f, -scale / 2f),
+                    new Quaternionf(), new Vector3f(scale, scale, scale), new Quaternionf()));
+            display.setPersistent(false);
+            display.setInvulnerable(true);
+            display.setGravity(false);
+            display.setShadowRadius(0);
+            display.setViewRange(1.5f);
+        });
+    }
+
+    private static void placeClockHand(java.util.List<BlockDisplay> hand, Location center, Vector right,
+                                       double angle, double length) {
+        Vector direction = right.clone().multiply(Math.cos(angle)).add(new Vector(0, Math.sin(angle), 0));
+        for (int i = 0; i < hand.size(); i++) {
+            double fraction = (i + 1.0) / hand.size();
+            hand.get(i).teleport(center.clone().add(direction.clone().multiply(length * fraction)));
+        }
     }
 
     private static void spawnPhantomClones(JavaPlugin plugin, Player player, World world) {
